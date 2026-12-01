@@ -1,0 +1,1507 @@
+/* =========================================================
+ * style.css（スマホ前提）
+ * ★色・フォント・画面幅は :root の変数を変えるだけで全体に反映されます
+ * ========================================================= */
+:root {
+  --bg: #f7f3ee;            /* 背景 */
+  --surface: #ffffff;       /* カード */
+  --ink: #2b2340;           /* 文字 */
+  --muted: #7a7290;
+  --line: #e4dde8;
+  --primary: #6b4fa0;       /* メインカラー */
+  --accent: #c9a24a;        /* ゴールド */
+  --radius: 16px;
+  --shadow: 0 6px 20px rgba(43, 35, 64, .10);
+  --font-body: "Noto Sans JP", system-ui, sans-serif;
+  --font-title: "Shippori Mincho", "Noto Serif JP", serif;
+  --font-button: var(--font-title);   /* トップボタンの文字 */
+  --font-logo: "Cinzel Decorative", "Cinzel", "Times New Roman", serif;   /* 主題 BALLET VENDOR */
+  /* 副題 -The Pocket Program-：Helvetica 系。Helvetica が無い端末（Android 等）は見た目がほぼ同じ Arimo（Google Fonts）→ Arial */
+  --font-logo-sub: "Helvetica Neue", Helvetica, Arimo, Arial, sans-serif;
+  /* 輝く金色（タイトル文字・金枠で共通） */
+  --gold-text: linear-gradient(180deg, #fff8d6 0%, #fadc6e 28%, #ecb914 52%, #ffef9e 70%, #d2a010 100%);   /* 黄色味を少し強めた金 */
+  --silver-text: linear-gradient(180deg, #ffffff 0%, #e3e7f0 26%, #ffffff 46%, #b8bfd0 68%, #f5f7fc 88%, #ffffff 100%);   /* 白系の光沢（縁取り） */
+  --gold-ring: conic-gradient(from 200deg, #fffbe6, #f6d365 12%, #d9a514 25%, #fff3b0 38%, #b8860b 52%, #f6d365 66%, #fffbe6 78%, #e0b12a 90%, #fffbe6);
+  --header-h: 52px;
+  --app-w: 480px;           /* スマホ想定の画面幅（PCでは中央に表示） */
+  --handle-color: #ece7f4;  /* 取っ手の色（薄紫よりの白）。「1回引く」ボタンと共通 */
+  --alert: #e0405e;         /* DEBUGボタン・お知らせの●などの赤 */
+  --dot-active: #8f899c;    /* カルーセルの現在位置ドット（全筐体共通のグレー） */
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+/* 画面の縦スクロールバー：ブラウザ標準のバーは隠し（常に場所を取って左右の中央がずれるため）、
+ * スクロールしている間だけ右端に細いバーを表示する（app.js の scrollIndicator） */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+.scroll-indicator {
+  position: fixed; z-index: 60; top: 0; width: 4px; border-radius: 4px; pointer-events: none;
+  right: max(3px, calc((100vw - var(--app-w)) / 2 + 3px));
+  background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
+  opacity: 0; transition: opacity .35s;
+}
+.scroll-indicator.show { opacity: 1; transition: opacity .1s; }
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: #1b1529;      /* PC表示時の外側 */
+  line-height: 1.7;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3 { font-family: var(--font-title); line-height: 1.35; margin: 0 0 .4em; }
+.muted { color: var(--muted); }
+.small { font-size: .8rem; }
+.center { text-align: center; }
+
+/* ---------- レイアウト（1カラム・スマホ幅） ---------- */
+.app-shell {
+  max-width: var(--app-w); margin: 0 auto; min-height: 100dvh;
+  background: var(--bg); position: relative;
+  box-shadow: 0 0 40px rgba(0,0,0,.35);
+}
+/* 画面全体に重なる要素もアプリ幅に揃える */
+.modal-overlay, .gacha-overlay, .howto-overlay { max-width: var(--app-w); margin: 0 auto; }
+
+.app-header {
+  position: sticky; top: 0; z-index: 20;
+  /* ヘッダーの上にすき間（下の画面がのぞく細い線）が出ないよう、ヘッダーの色を上にも伸ばす */
+  box-shadow: 0 -40px 0 0 rgb(43, 35, 64);
+  height: var(--header-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px;
+  background: rgb(43, 35, 64); color: #fff;   /* 中央の〇の膨らみ（.profile-slot::before）と同じ色 */
+}
+.brand { text-decoration: none; display: flex; align-items: center; }
+.app-logo { height: 32px; }
+/* =========================================================
+ * タイトル文字（title_logo.webp / header_logo.webp が無い場合の表示）
+ *  トップとヘッダーで同じ部品を使い、--logo（主題の文字サイズ）だけを変えているので、
+ *  主題と副題の比率・間隔はどちらも同じバランスになります
+ * ========================================================= */
+.logo-text {
+  --logo: 2.75rem;            /* 主題の文字サイズ */
+  --logo-stretch: 1.15;       /* 主題の縦長率（1＝元の形。フォントはそのままで縦方向に引き伸ばし） */
+  margin: 0; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05;
+}
+/* 主題：1文字ずつの部品（.logo-ch）を並べたまとまり。文字ごとの調整は data.js の app.titleLetters */
+.logo-main {
+  position: relative; display: inline-block; white-space: nowrap;
+  font-family: var(--font-logo); font-weight: 900; font-size: var(--logo); letter-spacing: .03em;
+  transform: scaleY(var(--logo-stretch));
+  margin-block: calc(var(--logo) * (var(--logo-stretch) - 1) * .55);   /* 縦に伸ばした分の余白を確保 */
+  /* 右端 R の尻尾の長さを考慮した左右の位置合わせ（大きくすると左へ、小さくすると右へ寄る） */
+  margin-right: .11em;
+  animation: titleShine 6s ease-in-out infinite;      /* 光沢の線（下の @keyframes titleShine） */
+}
+.logo-sp { display: inline-block; width: .32em; }      /* 単語の間の空白 */
+/* 1文字：本体は透明（大きさの確保のみ）。見た目は ::before（縁取り）／::after（金色＋光沢の線） */
+.logo-ch {
+  position: relative; display: inline-block; color: transparent;
+  font-size: calc(1em * var(--s, 1));                                 /* 大きさ */
+  transform: translateY(var(--y, 0em)) rotate(var(--r, 0deg)) scaleX(var(--sx, 1)) scaleY(var(--sy, 1));   /* 上下位置・傾き・横幅・高さ */
+}
+.logo-ch::before, .logo-ch::after {
+  content: attr(data-text); position: absolute;
+  /* 縁取りや装飾文字の飾り（R の尻尾・L の払いなど）は文字の箱の外にはみ出すため、
+   * 描画範囲を上下左右に広げておく（狭いと箱の形でまっすぐ切れる）。右と下は飾りが長いので広め */
+  left: -.3em; top: -.25em; padding: .25em .7em .45em .3em; width: 100%; box-sizing: content-box;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.logo-ch::before {   /* 縁取り：白系の光沢（銀〜白のグラデーション） */
+  background-image: var(--silver-text);
+  -webkit-text-stroke: .085em transparent;           /* 文字の外側に太らせた分が縁取りになる（数値で縁の太さを調整） */
+}
+.logo-ch::after {    /* 文字本体：輝く金色＋光沢の線 */
+  background-image:
+    linear-gradient(110deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.6) 44%, #fff 50%, rgba(255,255,255,.6) 56%, rgba(255,255,255,0) 68%),
+    var(--gold-text);
+  background-size: 2.8em 100%, 100% 100%;             /* 1つ目＝光の帯の太さ */
+  background-repeat: no-repeat;
+  /* 光の帯の位置：ロゴ全体の光の位置（--sweep）から自分の位置（--x）を引く → 文字列全体で1本につながる。
+   * .3em は描画範囲を左に広げた分の補正 */
+  background-position: calc(var(--sweep) - var(--x, 0px) + .3em) 0, 0 0;
+  /* 縁の内側に落ちる影：金の文字が縁から一段浮き上がって見える立体感 */
+  filter: drop-shadow(0 0 .02em rgba(70, 40, 5, .85)) drop-shadow(.02em .035em .02em rgba(60, 35, 5, .6));
+}
+
+/* ---------- 光沢の線：斜めの白い光が一定間隔で文字列全体を左→右へ走る ----------
+ *  間隔は .logo-main の animation（6s）、通過の速さは下の 22%（小さいほど速い）で調整
+ *  ※ 古いブラウザ（iOS 16.3 以前など）では光が走らず、通常の表示のままになります */
+@property --sweep { syntax: "<length>"; inherits: true; initial-value: -200px; }
+@keyframes titleShine {
+  0%   { --sweep: -3em; }
+  22%  { --sweep: calc(var(--w, 300px) + 1em); }      /* 約1.3秒で通過 */
+  100% { --sweep: calc(var(--w, 300px) + 1em); }      /* 残りは休み */
+}
+
+/* ---------- カプセル型の O ----------
+ *  文字より大きく、左に15°傾け、左右の文字（D・R）に両端が重なるよう手前に配置 */
+.logo-capsule {
+  z-index: 3;                                          /* 文字より手前 */
+  width: 1.24em; height: 1.24em; vertical-align: baseline;   /* 大きさ */
+  margin: 0 -.2em -.15em;                              /* 左右のマイナス＝左右の文字に重なる量 ／ 下＝上下位置 */
+  /* ロゴ全体の縦長変形を打ち消して真円を保ったまま、左に15°傾ける（-15deg を変えると傾きが変わる） */
+  /* translateY：カプセルの中心を「D」「R」の文字の縦の中心にそろえる（見た目だけ動かすのでレイアウトは変わらない） */
+  transform: translateY(var(--cap-y, .075em)) scaleY(calc(1 / var(--logo-stretch, 1.15))) rotate(-15deg); transform-origin: 50% 55%;
+}
+.logo-capsule svg {
+  position: relative; width: 100%; height: 100%; display: block; overflow: visible;
+  filter: drop-shadow(0 .03em .05em rgba(40, 20, 0, .55));
+  transform-origin: 50% 50%;                           /* 振動はカプセルの中心が軸 */
+  animation: capsuleWobble 4s ease-in-out infinite;    /* 4秒ごとに振動（下の @keyframes capsuleWobble） */
+}
+/* カプセルの振動（ボールの揺れ）：中心を軸に「左15° → 右25° → 左10°（元に戻る）」を0.5秒で
+ *  4s の 12.5% ＝ 0.5秒。各区間の時間は回転角に比例（15°:25°:10° → 0.15秒・0.25秒・0.1秒）
+ *  間隔を変える場合は animation の 4s と、各％（＝秒数÷間隔）を合わせて変更してください */
+@keyframes capsuleWobble {
+  0%      { transform: rotate(0deg); }
+  3.75%   { transform: rotate(-15deg); }   /* 左に15°（0.15秒） */
+  10%     { transform: rotate(10deg); }    /* そこから右に25°（0.25秒） */
+  12.5%   { transform: rotate(0deg); }     /* 左に10°で元に戻る（0.1秒） */
+  100%    { transform: rotate(0deg); }     /* 残り3.5秒は静止 */
+}
+/* 後光：線を使わず、中心から外へ均一に薄れていく柔らかい輝き。広がりは inset（マイナスが大きいほど広い） */
+.cap-halo {
+  position: absolute; inset: -30%; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle,
+    rgba(255, 251, 225, .95) 0%, rgba(255, 238, 160, .75) 38%,
+    rgba(255, 220, 110, .38) 55%, rgba(255, 205, 80, .12) 66%, rgba(255, 205, 80, 0) 72%);
+  filter: blur(.04em);
+  mix-blend-mode: screen;
+  animation: haloGlow 3.2s ease-in-out infinite;       /* ゆっくり呼吸するように明滅 */
+}
+@keyframes haloGlow { 0%, 100% { opacity: .85; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+/* カプセルの上を通る光沢の線（文字と同じタイミング） */
+.cap-shine {
+  position: absolute; inset: 5%; border-radius: 50%; overflow: hidden; pointer-events: none; z-index: 2;
+  background: linear-gradient(110deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.55) 44%, rgba(255,255,255,.95) 50%, rgba(255,255,255,.55) 56%, rgba(255,255,255,0) 68%) no-repeat;
+  background-size: 2.8em 100%;
+  background-position: calc(var(--sweep) - var(--x, 0px) - .05em) 0;
+}
+/* 動きを減らす設定の端末では、光沢の線と後光の明滅を止める */
+@media (prefers-reduced-motion: reduce) {
+  .logo-main, .cap-halo, .logo-capsule svg { animation: none; }
+}
+/* 文字型の影（大きく・濃く）。em 指定なのでヘッダーの小さいロゴでは自動で控えめに */
+.logo-text .logo-main {
+  filter: drop-shadow(0 .07em 0 rgba(30, 18, 4, .85)) drop-shadow(0 .14em .22em rgba(0, 0, 0, .7)) drop-shadow(0 0 .35em rgba(255, 220, 150, .25));
+}
+/* ヘッダー左上の小さいロゴ：動きはすべて止める（文字の光沢の線・カプセルの後光の明滅・光沢・回転）
+ *  画面を問わず常に表示されているため、動かし続けると処理が重くなる */
+.app-title .logo-main, .app-title .cap-halo, .app-title .logo-capsule svg { animation: none; }
+.app-title .cap-shine { display: none; }
+/* 副題：改行して主題より狭く。主題の影が被らないよう手前（前面）に表示 */
+.logo-sub {
+  position: relative; z-index: 2;
+  margin-top: calc(var(--logo) * .32);              /* 主題との間隔（大きくすると副題が下がる） */
+  font-family: var(--font-logo-sub); font-style: normal; font-weight: 400;
+  font-size: calc(var(--logo) * .4); letter-spacing: .2em;
+  color: transparent;                                /* 本体は透明（大きさの確保のみ）。見た目は ::before / ::after */
+}
+/* 副題の縁取り・文字本体（同じ文字を2枚重ねて表現） */
+.logo-sub::before, .logo-sub::after {
+  content: attr(data-text); position: absolute;
+  left: -.2em; top: -.2em; padding: .2em; width: 100%; box-sizing: content-box;   /* 縁が箱の形で切れないよう描画範囲を広げる */
+  pointer-events: none;
+}
+.logo-sub::before {   /* 縁取り：濃い紫（朱色・黄色の背景どちらにも映える）＋下側に厚み＝立体感 */
+  color: #2a1438;
+  -webkit-text-stroke: .10em #2a1438;              /* 縁の太さ（大きくすると太く） */
+  filter: drop-shadow(0 .09em 0 #12071a) drop-shadow(0 .14em .22em rgba(0, 0, 0, .45));
+}
+.logo-sub::after {    /* 文字本体：白→クリーム→淡い金のグラデーションで丸みのある立体感 */
+  background-image: linear-gradient(180deg, #ffffff 0%, #fff7e0 45%, #f0d48e 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* トップの大きいロゴ */
+.title-text { --logo: clamp(1.63rem, 9vw, 2.64rem); }
+/* ヘッダー左上の小さいロゴ（トップと同じバランスで縮小） */
+.app-title { --logo: .9rem; line-height: 1; }
+.app-title .logo-sub { font-weight: 400; }
+/* ヘッダー右側：お知らせボタン＋チケット枠 */
+.header-right { display: flex; align-items: center; gap: 8px; }
+.news-btn {
+  position: relative; width: 32px; height: 32px; padding: 0;
+  border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+  color: #fff; display: grid; place-items: center;
+}
+.news-btn:active { transform: scale(.94); }
+
+/* ヘッダー中央：プロフィールボタン（お知らせボタン 32px より一回り大きい 46px）
+ *  上下に余白を残すと下にはみ出すので、はみ出す部分はヘッダーの背景を〇に沿って膨らませる（::before） */
+.profile-slot {
+  --pf-size: 46px; --pf-top: 8px; --pf-ring: 6px;   /* 大きさ ／ 上の余白 ／ 〇のまわりの余白 */
+  position: absolute; left: 50%; top: var(--pf-top); transform: translateX(-50%);
+  width: var(--pf-size); height: var(--pf-size); z-index: 1;
+}
+.profile-slot::before {   /* ヘッダーと同じ色の〇。ヘッダーより下の部分だけ見せる */
+  content: ""; position: absolute; inset: calc(var(--pf-ring) * -1); border-radius: 50%;
+  background: rgb(43, 35, 64);
+  clip-path: inset(calc(var(--header-h) - var(--pf-top) + var(--pf-ring)) 0 0 0);
+}
+.profile-btn {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden;   /* 肩は〇の縁で切れる */
+  border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+  color: rgba(255, 255, 255, .88); transition: transform .1s;
+}
+.profile-btn svg { width: 100%; height: 100%; display: block; }
+.profile-btn:active { transform: scale(.94); }
+.profile-btn.is-current { border-color: rgba(255, 236, 170, .8); box-shadow: 0 0 10px rgba(255, 230, 150, .45); }
+.news-icon { width: 18px; height: 18px; line-height: 0; }
+.news-icon svg { width: 100%; height: 100%; display: block; }
+.news-dot {   /* 未読の赤い● */
+  position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--alert); box-shadow: 0 0 0 2px #2b2340; display: none;
+}
+.news-dot.show { display: block; }
+
+/* チケットマーク（SVG・全画面共通） */
+.ticket-icon { display: inline-flex; width: 18px; height: 18px; line-height: 0; }
+.ticket-icon svg { width: 100%; height: 100%; display: block; }
+/* チケット残数：数字がドラムのように上下に回って切り替わる（app.js の rollNumber） */
+.ticket-count { display: inline-flex; align-items: flex-start; height: 1.25em; line-height: 1.25em; overflow: hidden; font-variant-numeric: tabular-nums; }
+.roll-digit { display: inline-block; height: 1.25em; line-height: 1.25em; overflow: hidden; vertical-align: top; }
+.roll-strip { display: flex; flex-direction: column; }
+.roll-strip > span { display: block; height: 1.25em; }
+.ticket-pill {
+  display: flex; gap: 6px; align-items: center;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
+  padding: 2px 12px; border-radius: 999px; font-weight: 700; font-size: .9rem;
+}
+
+.app-main { padding: 14px 14px calc(32px + env(safe-area-inset-bottom)); }
+.app-main:has(> .home), .app-main:has(> .gacha) { padding-bottom: 0; }   /* トップ・ガチャは画面ぴったり（縦スクロールなし） */
+
+.page { animation: fade .3s ease; }
+
+/* 画面切替の暗転幕（トップ ↔ ガチャ／作品・相関図）。時間は app.js の CURTAIN で指定 */
+.page-curtain {
+  position: fixed; inset: 0; z-index: 400; pointer-events: none;
+  max-width: var(--app-w); margin: 0 auto;
+  background: #07050c; opacity: 0;
+  transition: opacity var(--curtain-in, 600ms) ease-out;          /* 明転 */
+}
+.page-curtain.on {
+  opacity: 1; pointer-events: auto;                                /* 暗転中は操作を受け付けない */
+  transition: opacity var(--curtain-out, 450ms) ease-in;          /* 暗転 */
+}
+/* トップは背景をフェードさせず、文字とボタンだけをフェード（戻った時に背景が遅れて見えるのを防ぐ） */
+.page.home { animation: none; }
+.page.home .top-title, .page.home .top-tagline, .page.home .top-menu { animation: fade .3s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.page-title { font-size: 1.4rem; }
+.hint { font-size: .8rem; color: var(--muted); margin: 0 0 8px; }
+.back-link { display: inline-block; margin-bottom: 6px; text-decoration: none; color: var(--muted); font-size: .85rem; padding: 4px 0; }
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; min-height: 48px; padding: 8px 20px;
+  border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); text-decoration: none; font-weight: 700;
+  transition: transform .1s, box-shadow .2s;
+}
+.btn:active { transform: scale(.96); }
+.btn small { font-size: .7rem; font-weight: 400; opacity: .85; }
+.btn small.cost { display: inline-flex; align-items: center; gap: 1px; }
+.btn .guarantee { font-size: .66rem; font-weight: 700; line-height: 1.3; color: #fff8dc; letter-spacing: .02em; }
+.btn small.cost .ticket-icon { width: 14px; height: 14px; }
+.btn-primary { background: var(--theme, var(--primary)); border-color: transparent; color: #fff; box-shadow: var(--shadow); }
+.btn-accent { background: var(--accent); border-color: transparent; color: #fff; box-shadow: var(--shadow); }
+.btn-lg { flex: 1; max-width: 200px; min-height: 58px; font-size: 1.05rem; }
+.cta-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+
+/* =========================================================
+ * トップ
+ * ========================================================= */
+/* トップ全体：画面いっぱい（余白なし）
+ *  背景 top_bg.webp は 1:2 の縦長推奨（例 1080×2160）。端末の比率に合わせ中央基準でトリミングされます */
+.home .title-area {
+  position: relative;
+  margin: -14px -14px 0;                         /* app-main の余白を打ち消す */
+  height: calc(100dvh - var(--header-h));
+  overflow: hidden;
+  background: linear-gradient(160deg, #2b2340 0%, #6b4fa0 70%, #c9a24a 130%);
+  display: flex; flex-direction: column; align-items: center;
+  /* 縦の配置：画面（この枠）の高さに対する割合で自動調整（機種ごとの個別設定は不要）
+   *  上から「余白 → タイトルロゴ → 間隔 → キャッチコピー → 間隔 → ボタン類」。残りは下の余白（Safari のバー分の余裕）
+   *  cqh ＝ この枠の高さの1%。数値を変えると全機種に同じ比率で反映されます */
+  justify-content: flex-start;
+  container-type: size;
+  padding: 0;
+}
+.home .title-area > .top-title { margin-top: 11cqh; }   /* 画面上端〜タイトルロゴ */
+.home .title-area { --zone-gap: 12.6cqh; }              /* タイトル〜キャッチコピー、キャッチコピー〜ボタンの間隔（同じ値で均等） */
+.top-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 0; }
+/* 下側1/3ほどにかかる黒い影（下に行くほど濃い） */
+.top-shade {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 36%; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.72) 100%);
+}
+.top-title, .top-tagline, .top-menu { position: relative; z-index: 1; }
+
+/* タイトル（ロゴ画像 title_logo.webp は透過WebP・横長 5:2 推奨。画面幅の約86%で表示） */
+/* 文字列が枠より広くても左右均等にはみ出すよう、flex で中央揃え（text-align だと右にだけはみ出す） */
+.top-title { width: 100%; display: flex; justify-content: center; text-align: center; }
+/* キャッチコピー：タイトルとボタンの中間（上下の余白を均等に） */
+.top-tagline {
+  /* キャッチコピー上下の空間：タイトル〜キャッチコピー と キャッチコピー〜ボタン を同じ間隔（--zone-gap）に */
+  /* 最後の ±1px は、文字の見た目の上下の余白をぴったりそろえるための微調整 */
+  margin: calc(var(--zone-gap, 12.6cqh) + 1px) 0 calc(var(--zone-gap, 12.6cqh) - 1px);
+  padding: 0 20px; text-align: center; position: relative;
+  font-family: var(--font-title); font-size: .95rem; letter-spacing: .08em; color: #fff;
+  /* 背面の影：大きく・濃く */
+  text-shadow: 0 2px 3px rgba(0,0,0,.85), 0 4px 14px rgba(0,0,0,.7), 0 0 28px rgba(0,0,0,.45);
+}
+/* 水面への映り込み：同じ文字を上下反転し、下へ行くほど薄く＋ゆらぎ */
+.top-tagline::after {
+  content: attr(data-text);
+  position: absolute; left: 0; right: 0; top: 0; padding: inherit;
+  /* 文字の下端（行の上から約1.33em）を軸に上下反転し、文字のすぐ下に映り込ませる。
+   * 1.55em を小さくすると文字に近づき、大きくすると離れます */
+  transform: scaleY(-.85); transform-origin: 50% 1.55em;
+  color: rgba(255, 255, 255, .36);                  /* 映り込みの濃さ（小さいほど透明） */
+  text-shadow: none; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.85) 15%, rgba(0,0,0,0) 70%);
+          mask-image: linear-gradient(to top, rgba(0,0,0,.85) 15%, rgba(0,0,0,0) 70%);
+  filter: url(#water-ripple) blur(.3px);              /* ゆらぎは index.html の SVG フィルター */
+}
+
+/* トップの2ボタン：タイトルの上に重ねる／横幅1/3／縦並び */
+.top-menu {                                     /* 位置は .title-area の padding（下 9%）で調整 */
+  width: calc(100% / 3);
+  display: grid; gap: 12px;
+}
+.top-btn {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 92px; padding: 12px 8px; border-radius: 14px;
+  text-decoration: none; color: #fff; overflow: hidden;
+  box-shadow: 0 6px 18px rgba(0,0,0,.28);
+  transition: transform .15s;
+}
+.top-btn:active { transform: scale(.97); }
+.top-btn-gacha { background: linear-gradient(135deg, #c9a24a, #e0607e); }
+.top-btn-works { background: linear-gradient(135deg, #3d5a80, #6b4fa0); }
+/* 文字列はボタン中央に（左右の余白を均一に） */
+.top-btn-label { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; position: relative; z-index: 1; }
+.top-btn-icon { width: 34px; height: 34px; line-height: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+.top-btn-icon svg { width: 100%; height: 100%; display: block; }
+.top-btn-texts strong { display: block; font-family: var(--font-button); font-size: clamp(.82rem, 3.6vw, 1rem); line-height: 1.3; letter-spacing: .02em; }
+.top-btn-texts small { display: block; opacity: .9; font-size: .65rem; }
+
+/* ボタン画像がある場合：画像をボタン全面に表示。文字は隠し、チケット表示は画像の上に重ねる */
+.top-btn.has-image { padding: 0; background: none; min-height: 0; }
+.top-btn-img { width: 100%; display: block; }
+.top-btn.has-image .top-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.top-btn.has-image .recovery-gauge {
+  position: absolute; left: 8%; right: 8%; bottom: 8%; margin: 0;  /* ← ボタン画像に合わせて位置調整 */
+}
+
+/* チケット残量（ガチャボタン内）：10個のマーク。グレーがベース、保有分だけ左から白 */
+.recovery-gauge { position: relative; z-index: 1; width: 100%; margin-top: 8px; text-align: center; }
+.ticket-icons { display: flex; justify-content: center; align-items: center; gap: 0; position: relative; }
+.tkt { width: 10%; max-width: 13px; line-height: 0; color: rgba(70, 60, 85, .45); transition: color .3s; }
+.tkt svg { width: 100%; height: auto; display: block; }
+.tkt.on { color: #fff; filter: drop-shadow(0 0 2px rgba(255,255,255,.6)); }
+.ticket-over { position: absolute; right: 0; top: 100%; font-size: .55rem; font-weight: 700; line-height: 1.4; }   /* 10枚を超えた分（例：+20） */
+.rg-time { font-size: .58rem; opacity: .95; margin-top: 3px; font-variant-numeric: tabular-nums; min-height: 1em; line-height: 1.2; }
+.rg-track { height: 3px; background: rgba(255,255,255,.3); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+.rg-fill { height: 100%; width: 0; background: #fff; border-radius: 99px; transition: width .8s linear; }
+.recovery-gauge.is-full .rg-time,
+.recovery-gauge.is-full .rg-track { display: none; }   /* 上限以上では回復しないので非表示 */
+
+/* あそびかた：本文（オーバーレイ内） */
+.howto-body ol { margin: 0; padding-left: 1.4em; }
+.howto-body li { margin: 4px 0; font-size: .92rem; }
+.howto-note { font-size: .8rem; color: #7a7290; margin: 10px 0 0; text-align: center; }   /* 色はこれまでのまま・中央寄せ */
+
+/* あそびかた：トップのボタン下のリンク（白文字・下線） */
+.howto-link {
+  justify-self: center; margin-top: 2px; padding: 4px 8px;
+  background: none; border: 0; color: #fff;
+  font-family: var(--font-button); font-weight: 700;   /* 「ガチャを引く」等のボタンと同じフォント */
+  font-size: .85rem; text-decoration: underline; text-underline-offset: 3px;
+  text-shadow: 0 1px 6px rgba(0,0,0,.6);
+}
+
+/* お知らせオーバーレイ（あそびかたと同じ見た目をベースに） */
+.news-card {
+  display: flex; flex-direction: column; max-height: 80dvh;
+  padding: 0; overflow: hidden;
+}
+.news-title {   /* 上部に固定 */
+  flex-shrink: 0; margin: 0; padding: 16px 48px 12px; text-align: center; font-size: 1.25rem;
+  border-bottom: 2px solid var(--line);
+}
+.news-list { overflow-y: auto; overscroll-behavior: contain; }
+.news-item {    /* メッセージごとに線で区切る */
+  display: flex; flex-direction: column; min-height: 120px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line);
+}
+.news-item:last-child { border-bottom: 0; }
+.news-message {  /* 縦：中心 ／ 横：左寄せ（上下左右に余白） */
+  flex: 1; display: flex; align-items: center; justify-content: flex-start;
+  margin: 0; padding: 10px 6px; text-align: left; font-size: .84rem; line-height: 1.7;
+}
+.news-date { align-self: flex-start; font-size: .7rem; color: var(--muted); font-variant-numeric: tabular-nums; }   /* 左上：更新日 */
+.news-empty { padding: 28px 16px; text-align: center; color: var(--muted); margin: 0; }
+
+/* あそびかた：初回オーバーレイ */
+.howto-overlay {
+  position: fixed; inset: 0; z-index: 150; background: rgba(18, 13, 31, .72);
+  display: grid; place-items: center; padding: 20px; opacity: 0; transition: opacity .25s;
+}
+.howto-overlay.show { opacity: 1; }
+.howto-card {
+  position: relative; width: 100%; background: var(--surface); border-radius: var(--radius);
+  padding: 28px 22px 22px; box-shadow: 0 20px 40px rgba(0,0,0,.3);
+}
+.howto-card h2 { text-align: center; font-size: 1.4rem; }
+.howto-close {
+  position: absolute; top: 6px; right: 6px; width: 44px; height: 44px;
+  border: 0; background: none; font-size: 1.2rem; color: var(--muted);
+}
+
+/* =========================================================
+ * 作品／相関図 一覧
+ * ========================================================= */
+.work-list { display: flex; flex-direction: column; gap: 12px; }   /* 縦に一覧表示 */
+.work-card {
+  display: flex; align-items: stretch; text-decoration: none;
+  /* 白い面はカード全体ではなく右側（.work-info）だけ。作品画像の後ろに白や縁が無いので、
+   * 角丸の縁に後ろの枠がうっすら見える（にじむ）ことがない */
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.work-card:active { transform: scale(.99); }
+/* 作品ヘッダー：作品イラスト（cover_{作品名}.webp）を表示 */
+.work-cover { --r: 18px; position: relative; z-index: 1; width: 44%; flex-shrink: 0; aspect-ratio: 16 / 9; align-self: stretch;   /* 16:9。カードの高さはこの画像の高さに合わせる（右の文字の部分が収まる高さ） */ overflow: hidden; border-radius: var(--r); }   /* 4つの角を同じ丸みに */
+.work-cover img, .work-cover .cover-placeholder { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }   /* 画像の元の大きさで枠が広がらないように */
+.cover-placeholder {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  color: #fff; font-family: var(--font-title); font-size: 1rem; text-align: center; padding: 4px;
+}
+.work-info {
+  flex: 1; min-width: 0; padding: 4px 30px 4px 32px; display: flex; flex-direction: column; justify-content: center; position: relative;
+  background: var(--surface);
+  margin-left: -20px;   /* 作品画像の右側の角丸（18px）の後ろまで白い面を広げ、角の外側で白が途切れないように */
+}
+.work-info::after { content: "›"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 1.6rem; color: var(--muted); }
+.work-info h3 { margin: 0; font-size: 1.1rem; }
+.work-info p { margin: 0 0 6px; font-size: .78rem; }
+
+/* 進捗バー */
+.progress { display: flex; align-items: center; gap: 8px; }
+.progress-track { flex: 1; height: 7px; background: var(--line); border-radius: 99px; position: relative; }   /* ベース：白寄りのグレー */
+/* 進捗部分：左上から右下への6色グラデーション（ご指定の CMYK を画面用の RGB に換算） */
+.progress-fill {
+  position: relative; height: 100%; border-radius: 99px; transition: width .6s;
+  background: linear-gradient(to bottom right,
+    #d4e8fa 0%,       /* C17 M9  Y2  K0 */
+    #abd1f2 20%,      /* C33 M18 Y5  K0 */
+    #bfede6 40%,      /* C25 M7  Y10 K0 */
+    #d1e8c7 60%,      /* C18 M9  Y22 K0 */
+    #d9d4cf 80%,      /* C15 M17 Y19 K0 */
+    #a3bdcc 100%);    /* C36 M26 Y20 K0 */
+}
+/* 進捗の右端の◎：グレーの輪＋中を濃い色で塗った丸（表示のみ・操作不可） */
+.progress-knob {
+  position: absolute; right: 0; top: 50%; transform: translate(50%, -50%);
+  width: 14px; height: 14px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #4f4860 0 38%, #ffffff 42% 58%, #8f899c 62%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.progress-text { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+
+/* =========================================================
+ * 相関図（＝図鑑）
+ * ========================================================= */
+.work-header h1 { font-size: 1.6rem; color: var(--theme); margin: 0; }
+.work-header p { margin: 0 0 6px; font-size: .75rem; }
+.synopsis { background: var(--surface); border-radius: var(--radius); padding: 10px 14px; margin: 12px 0; font-size: .9rem; }
+.synopsis p { font-size: .84rem; line-height: 1.75; }   /* あらすじ本文：少し小さく */
+.synopsis summary { cursor: pointer; font-weight: 700; text-align: center; list-style-position: inside; }   /* 「▶あらすじを読む」だけ中央寄せ（本文は左寄せのまま） */
+
+.chart-wrap { background: var(--surface); border-radius: var(--radius); padding: 22px 10px; box-shadow: var(--shadow); }
+.chart-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border-radius: calc(var(--radius) - 6px); }   /* 相関図が横に広い作品は横スクロール */
+.chart-wrap.is-wide { padding-bottom: 14px; }
+.chart-scroll-hint { margin: 6px 0 0; text-align: center; font-size: .68rem; color: var(--muted); }
+.chart-stage {
+  position: relative; width: 100%;
+  border-radius: calc(var(--radius) - 6px);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--theme) 12%, #fff) 0%, #fff 70%);
+  user-select: none;
+}
+.chart-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.chart-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rel-line { opacity: .55; }
+.rel-line.known { opacity: .9; }
+
+.rel-label {
+  position: absolute; transform: translate(-50%, -50%);
+  font-size: 9px; line-height: 1.3;   /* 関係線のラベル：少し小さく */
+  background: #fff; border: 1.5px solid; border-radius: 999px;
+  padding: 1px 6px; white-space: nowrap; color: var(--muted); z-index: 1;
+}
+.rel-label.known { color: var(--ink); font-weight: 700; }
+
+/* キャラノード：main（主人公・キーパーソン）と sub（脇役）でサイズを差別化 */
+.chart-node {
+  --node-size: calc(23% / var(--cw, 1));   /* main のサイズ（相関図を横に広げても丸の大きさは同じ） */
+  position: absolute; transform: translate(-50%, -50%); z-index: 2;
+  width: var(--node-size);
+  display: flex; flex-direction: column; align-items: center;
+  background: none; border: 0; padding: 0;
+  transition: transform .2s;
+}
+.chart-node.imp-sub { --node-size: calc(14% / var(--cw, 1)); }   /* sub は二回り小さく */
+.chart-node:active { transform: translate(-50%, -50%) scale(.95); }
+.chart-node .node-img {
+  width: 100%; aspect-ratio: 1; border-radius: 50%;
+  border: 0; box-shadow: 0 3px 10px rgba(0,0,0,.18);   /* 基本は枠無し */
+}
+.chart-node.imp-sub .char-placeholder { font-size: 1.1em; }
+/* 所持枚数が goldFrameCount（既定10枚）以上：金枠 */
+.chart-node.is-gold .node-img {
+  padding: 3px; background: var(--gold-ring);
+  box-shadow: 0 0 0 1px rgba(255, 248, 220, .9), 0 0 10px rgba(255, 210, 90, .75), 0 0 22px rgba(255, 196, 40, .35);
+}
+.chart-node.is-gold .node-img > img,
+.chart-node.is-gold .node-img > .char-placeholder { border-radius: 50%; }
+/* 金枠に光が走る */
+.chart-node.is-gold .node-img::after, .detail-img.is-gold::after, .oshi-cell.is-gold .node-img::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.65) 50%, rgba(255,255,255,0) 62%);
+  transform: translateX(-130%); animation: goldSheen 3.6s ease-in-out infinite;
+}
+@keyframes goldSheen { 0% { transform: translateX(-130%); } 45%, 100% { transform: translateX(130%); } }
+.chart-node.imp-sub.is-gold .node-img { padding: 2px; }
+.node-name {
+  margin-top: 3px; font-size: 11px; font-weight: 700; line-height: 1.3;
+  background: rgba(255,255,255,.92); padding: 0 5px; border-radius: 6px; white-space: nowrap;
+}
+.chart-node.imp-sub .node-name { font-size: 9px; font-weight: 400; }
+.chart-node.locked .node-name { color: var(--muted); }
+
+.chart-legend { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0 10px; margin-top: 10px; font-size: .66rem; white-space: nowrap; color: var(--muted); }   /* 中央寄せ・一行に収める */
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-item i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+
+/* 配置調整モード（?edit=1） */
+.edit-mode .chart-node { cursor: move; outline: 2px dashed #f06; outline-offset: 2px; touch-action: none; }
+.edit-output { background: #222; color: #9f9; padding: 12px; border-radius: 8px; font-size: .75rem; overflow-x: auto; }
+
+/* ---------- キャラ画像（共通） ---------- */
+.char-img { position: relative; overflow: hidden; background: #f0ecf4; }
+.char-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.char-img.is-locked img { filter: brightness(0) opacity(.35); }   /* 未入手＝シルエット */
+.char-placeholder {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  color: #fff; font-family: var(--font-title); font-weight: 800; font-size: 1.6em;
+}
+/* 画像が入るまでの仮画像：背景＝レアリティの色、文字＝「New Art / Coming Soon」の2行（Helvetica 系）
+ *  文字の大きさは画像の幅に合わせて自動で変わる（cqw＝枠の幅に対する%） */
+.char-placeholder.is-coming {
+  container-type: size;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--ph-color) 80%, #fff), var(--ph-color) 55%, color-mix(in srgb, var(--ph-color) 70%, #000));
+}
+.char-placeholder.is-coming .ph-text {
+  display: flex; flex-direction: column; align-items: center; gap: .1em;
+  font-family: var(--font-logo-sub); font-weight: 700; font-size: 13cqw; line-height: 1.1;
+  letter-spacing: .02em; white-space: nowrap; text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+.char-placeholder.is-coming .ph-text > span:first-child { font-size: 1.08em; }   /* 1行目「New Art」を少し大きく */
+.rarity-badge {
+  display: inline-block; color: #fff; font-size: .68rem; font-weight: 700;
+  padding: 0 7px; border-radius: 4px; letter-spacing: .05em; line-height: 1.6;
+}
+.new-badge {
+  position: absolute; top: -4px; right: -4px; z-index: 3;
+  background: #e0405e; color: #fff; font-size: .6rem; font-weight: 700;
+  padding: 0 5px; border-radius: 6px; animation: pop 1s ease infinite alternate;
+}
+@keyframes pop { to { transform: scale(1.12); } }
+
+/* =========================================================
+ * ガチャ（筐体カルーセル）
+ * ========================================================= */
+.gacha {
+  text-align: center;
+  display: flex; flex-direction: column;
+  height: calc(100dvh - var(--header-h) - 14px);       /* ヘッダーと app-main の上余白を除いた高さに固定 */
+  overflow: hidden;                                    /* 縦スクロールさせない */
+  /* 画面の左右いっぱいまで広げる（中身の位置は同じ）。背景の銀河の光が左右の余白の位置で切れないように */
+  margin: 0 -14px; padding: 0 14px;
+}
+/* 「←スワイプで…→」〜作品タイトル〜筐体上部 の間隔を均一に（--g-gap）。
+ *  余った高さはすべて排出率カードの下に回ります */
+.gacha { --g-gap: 14px; }
+.gacha-hint { margin-bottom: calc(var(--g-gap) + 8px) !important; }   /* 筐体の蓋は描画エリアの少し内側（約8px）から始まるため、その分を加算 */
+.gacha-spacer.bottom { flex: 1 1 0; min-height: 16px; }
+.gacha .back-link { display: block; width: fit-content; text-align: left; }   /* 改行は保ったまま、タップできるのは「← トップ」の文字の部分だけ */
+.carousel-wrap { position: relative; }
+/* 円状カルーセル：全スライドを同じ位置に重ね、JS（CAROUSEL）で左右・奥へ配置 */
+.machine-carousel {
+  display: grid; touch-action: pan-y;               /* 横方向の指の動きはカルーセルの回転に使う */
+  user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.machine-carousel:active { cursor: grabbing; }
+.gacha.is-busy .machine-carousel { cursor: default; }      /* 演出中は回転不可（JS側で制御。筐体タップでのスキップは有効） */
+.gacha.is-busy .carousel-arrow,
+.gacha.is-busy .carousel-dots,
+.gacha.is-busy .pull-buttons { opacity: .35; pointer-events: none; }
+.gacha-slide {
+  grid-area: 1 / 1; padding: 0 8px;
+  transform-origin: 50% 55%; will-change: transform, opacity;
+}
+.gacha-slide:not(.is-center) { cursor: pointer; }
+.gacha-slide:not(.is-center) .tap-hint { visibility: hidden; }
+/* 作品タイトルは正面のときだけ（横に回るほど消える） */
+.gacha-slide .slide-title { opacity: calc(1 - var(--side, 0) * 2.5); }
+/* 非選択の筐体：背景と同じ色の、透明度の高い膜を被せて色味を薄く */
+.gacha-slide .machine-stage::after {
+  content: ""; position: absolute; inset: -2%; z-index: 10; pointer-events: none;
+  background: var(--bg); opacity: calc(var(--side, 0) * .5);
+}
+
+/* 筐体の上の作品名 */
+.slide-title { margin: 0 0 var(--g-gap, 14px); }   /* 作品名と筐体の間（--g-gap） */
+.slide-title span {
+  display: inline-block; padding: 4px 18px; border-radius: 999px;
+  background: var(--theme); color: #fff; font-family: var(--font-title); font-weight: 700; font-size: 1.1rem;
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--theme) 40%, transparent);
+}
+
+.carousel-arrow {
+  z-index: 200 !important;
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 40px; height: 40px; border-radius: 50%; border: 0;
+  background: rgba(255,255,255,.9); box-shadow: var(--shadow);
+  color: var(--ink); padding: 0;
+  display: grid; place-items: center;            /* 矢印（SVG）を〇の中心に */
+}
+.carousel-arrow svg { width: 20px; height: 20px; display: block; }
+.carousel-arrow.prev { left: 0; }
+.carousel-arrow.next { right: 0; }
+.carousel-arrow:disabled { opacity: 0; pointer-events: none; }
+.carousel-dots { display: flex; justify-content: center; gap: 8px; margin: 10px 0 20px; }   /* 筐体とボタンの間 */
+.carousel-dots .dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: var(--line); transition: width .2s; }
+.carousel-dots .dot.active { background: var(--dot-active); width: 22px; }   /* 全筐体共通のグレー */
+
+.pull-buttons { display: flex; gap: 12px; justify-content: center; }
+.btn-single { background: var(--handle-color); border-color: #d6cfe2; color: var(--ink); box-shadow: var(--shadow); }   /* 全筐体共通 */
+
+/* 排出率：文字情報のカード（横幅＝筐体の見た目の幅とほぼ同じ／中央寄せ） */
+.rates-card {
+  width: calc(min(300px, 80%, calc(100dvh - 440px)) * .78);   /* 筐体エリア幅 × 台座の幅（78%） */
+  margin: 18px auto 0; padding: 8px 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: .68rem; color: var(--muted); text-align: center; line-height: 1.55;
+}
+.rates-card p { margin: 0; }
+.rates-card .rates-title { font-weight: 700; color: var(--ink); font-size: .72rem; margin-bottom: 2px; }
+.rates-card .rates-main { color: var(--ink); white-space: nowrap; }
+
+/* ---------- 筐体 ---------- */
+.machine-wrap { margin: 0 auto; width: min(300px, 80%, calc(100dvh - 440px)); }   /* 背の低い画面では筐体を縮めて1画面に収める */
+.machine-stage { position: relative; width: 100%; aspect-ratio: 1; user-select: none; }
+.machine-wrap .tap-hint { margin: 4px 0 0; height: 1.2em; line-height: 1.2; font-size: .75rem; color: var(--muted); }
+
+.m-body { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.m-body > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* 本体の揺れ：取っ手が速く回る瞬間（各半回転の中盤）だけ小さく揺れる */
+.is-turning .m-body { animation: rumbleSync var(--turn-dur, 1.6s) linear 1; }
+@keyframes rumbleSync {
+  0%, 9%, 40%, 63%, 100% { transform: translate(0, 0) rotate(0); }
+  16% { transform: translate(-.8px, 0) rotate(-.3deg); }
+  23% { transform: translate(.8px, 0) rotate(.3deg); }
+  30% { transform: translate(-.4px, 0) rotate(-.15deg); }
+  72% { transform: translate(-1px, 0) rotate(-.4deg); }
+  80% { transform: translate(1px, 0) rotate(.4deg); }
+  88% { transform: translate(-.5px, 0) rotate(-.2deg); }
+}
+
+/* 本体（画像が無い時のCSS仮パーツ。色は作品の themeColor）
+ *  縦の構成（筐体エリアに対する％）： 蓋 2〜10 ／ クリアカバー 10〜57 ／ 台座 56〜100
+ *  横幅：蓋と台座は同じ幅（左右11%）、クリアカバーはその内側（左右14%） */
+.m-body-css { position: absolute; inset: 0; }
+/* 蓋 */
+.m-lid {
+  position: absolute; left: 11%; right: 11%; top: 2.5%; height: 8.5%; z-index: 1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--theme) 85%, #fff), color-mix(in srgb, var(--theme) 80%, #000));
+  border-radius: 10px 10px 4px 4px;
+  box-shadow: 0 3px 0 rgba(0,0,0,.12);
+}
+/* クリアカバー（正面から見て長方形） */
+.m-dome {
+  position: absolute; left: 14%; right: 14%; top: 10%; height: 47%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255,255,255,.75), color-mix(in srgb, var(--theme) 12%, #eef2f8) 40%, rgba(255,255,255,.6));
+  border: 3px solid color-mix(in srgb, var(--theme) 25%, #fff); overflow: hidden;
+}
+.m-dome::after {   /* ガラスの映り込み */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, rgba(255,255,255,.55) 0 8%, rgba(255,255,255,0) 18% 100%);
+}
+.m-ball {
+  position: absolute; width: 16%; aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(180deg, hsl(calc(var(--i) * 37), 70%, 65%) 50%, #fff 50%);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.06);
+}
+/* ガチャを引く時、筐体内のカプセルが取っ手の動きに合わせて跳ねる
+ *  取っ手が速く回る瞬間に跳ね上がり、減速すると落ちて小さく弾む。半回転ごとに2回（2回目のほうが大きい）
+ *  上下・左右・回転の量と反応の遅れは、引くたびに app.js（shuffleBalls）でランダムに決定 */
+.is-turning .m-ball { animation: ballReact var(--turn-dur, 1.6s) linear var(--lag, 0s) 1 both; }
+@keyframes ballReact {
+  /* 1回目の半回転（0〜39%）→ 間（39〜61%。カプセルは止まって落ち着く）→ 2回目の半回転（61〜100%） */
+  0%   { transform: translate(0, 0) rotate(0); }
+  8%   { transform: translate(calc(var(--x1) * -.2), 3%) rotate(calc(var(--r1) * -.15)); animation-timing-function: ease-out; }   /* 少し沈む */
+  20%  { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); animation-timing-function: ease-in; }                       /* 1回目：跳ね上がる */
+  31%  { transform: translate(calc(var(--x1) * .5), 2%) rotate(calc(var(--r1) * .6)); animation-timing-function: ease-out; }       /* 落ちる */
+  37%  { transform: translate(calc(var(--x1) * .4), calc(var(--y1) * .22)) rotate(calc(var(--r1) * .5)); animation-timing-function: ease-in; }   /* 小さく弾む */
+  44%  { transform: translate(calc(var(--x1) * .3), 0) rotate(calc(var(--r1) * .4)); }                                            /* 止まる */
+  61%  { transform: translate(calc(var(--x1) * .3), 0) rotate(calc(var(--r1) * .4)); animation-timing-function: ease-out; }        /* 間：そのまま */
+  68%  { transform: translate(calc(var(--x2) * -.2), 3%) rotate(calc(var(--r1) * .2)); animation-timing-function: ease-out; }      /* 少し沈む */
+  81%  { transform: translate(var(--x2), var(--y2)) rotate(var(--r2)); animation-timing-function: ease-in; }                       /* 2回目：大きく跳ね上がる */
+  91%  { transform: translate(calc(var(--x2) * .4), 2%) rotate(calc(var(--r2) * .5)); animation-timing-function: ease-out; }       /* 落ちる */
+  96%  { transform: translate(calc(var(--x2) * .2), calc(var(--y2) * .15)) rotate(calc(var(--r2) * .25)); animation-timing-function: ease-in; }  /* 小さく弾む */
+  100% { transform: translate(0, 0) rotate(0); }
+}
+.m-base {
+  position: absolute; left: 11%; right: 11%; top: 56%; bottom: 0;   /* 蓋と同じ幅 */
+  background: linear-gradient(180deg, var(--theme), color-mix(in srgb, var(--theme) 65%, #000));
+  border-radius: 8% 8% 12% 12% / 10% 10% 14% 14%;
+}
+.m-outlet {   /* 取り出し口：data.js の outletPos(既定 x76,y86) に合わせた位置 */
+  position: absolute; width: 26%; height: 30%;
+  left: calc((76% - 11%) / .78 - 13%); top: calc((86% - 56%) / .44 - 15%);
+  background: #1d1730; border-radius: 30% 30% 14% 14%;
+  box-shadow: inset 0 4px 8px rgba(0,0,0,.5);
+}
+
+/* 作品イラスト（位置は data.js の illustRect） */
+.m-illust {   /* クリアカバー中央の横長長方形（上下のすき間からカプセルが見える） */
+  --r: 9px;   /* 角丸（縁取りも同じ丸みで回る） */
+  position: absolute; overflow: hidden; z-index: 1;
+  border-radius: var(--r);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.m-illust > img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }   /* 画像の上端に合わせて表示（16:9 の画像は下側が少し切れる） */
+.m-illust-fallback {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--theme) 75%, #fff), var(--theme));
+  color: #fff; font-family: var(--font-title); font-weight: 700; font-size: 1.05rem; letter-spacing: .1em;
+}
+/* ガラスの映り込み */
+.m-glass {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.45) 0 12%, rgba(255,255,255,0) 30% 70%, rgba(255,255,255,.18) 85%);
+}
+
+/* 取っ手 */
+/* 取っ手：初期の向きは左に45°。ガチャを引くと「半回転（180°）→ 間 → 半回転」の2回 */
+.m-handle { position: absolute; aspect-ratio: 1; z-index: 2; transform: translate(-50%, -50%) rotate(-45deg); }
+.m-handle > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.is-turning .m-handle { animation: turnHandle var(--turn-dur, 1.6s) linear forwards; }
+@keyframes turnHandle {
+  /* 全体1.6秒：半回転（約0.63秒）→ 間（約0.35秒。持ち替えて回し直すようなゆとり）→ 半回転（約0.63秒）
+   * 各半回転：ゆっくり動き出す → 中盤で加速 → 減速し、わずかに行き過ぎてから止まる（重みのある動き） */
+  0%   { transform: translate(-50%, -50%) rotate(-45deg); animation-timing-function: cubic-bezier(.6, 0, .22, 1.22); }
+  39%  { transform: translate(-50%, -50%) rotate(135deg); }                 /* 1回目の半回転 */
+  61%  { transform: translate(-50%, -50%) rotate(135deg); animation-timing-function: cubic-bezier(.6, 0, .22, 1.22); }   /* 間（止まる） */
+  100% { transform: translate(-50%, -50%) rotate(315deg); }                 /* 2回目の半回転（初期の向きに戻る） */
+}
+.m-handle-css {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 18%, var(--handle-color) 19% 100%);
+  border: 4px solid #cfc6dd; position: relative; box-shadow: 0 3px 6px rgba(0,0,0,.25);
+}
+.m-handle-css span {
+  position: absolute; left: 8%; right: 8%; top: 50%; height: 22%;
+  transform: translateY(-50%); background: #b8adc9; border-radius: 99px;
+}
+
+/* カプセル */
+.m-capsule { position: absolute; aspect-ratio: 1; z-index: 3; opacity: 0; transform: translate(-50%, -50%); pointer-events: none; }
+.capsule-inner { width: 100%; height: 100%; position: relative; }
+.capsule-inner > img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.is-dropping .m-capsule { animation: capsuleDrop .9s cubic-bezier(.3,.6,.4,1) forwards; }
+@keyframes capsuleDrop {
+  0%   { opacity: 0; transform: translate(-50%, -160%) rotate(-40deg) scale(.7); }
+  45%  { opacity: 1; transform: translate(-50%, -50%) rotate(10deg) scale(1); }
+  65%  { transform: translate(-50%, -85%) rotate(-6deg); }
+  82%  { transform: translate(-50%, -50%) rotate(3deg); }
+  92%  { transform: translate(-50%, -62%); }
+  100% { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
+}
+.is-glow .m-capsule { animation: capsuleToCenter .6s ease forwards; }
+@keyframes capsuleToCenter {
+  from { opacity: 1; }
+  to   { opacity: 1; left: 50%; top: 45%; width: 42%; transform: translate(-50%, -50%); }
+}
+.is-glow .capsule-inner { animation: capsuleShake .4s ease-in-out .6s infinite, capsuleGlow .8s ease forwards; }
+@keyframes capsuleShake { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes capsuleGlow { to { filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 6px var(--glow)); } }
+
+.capsule-css { width: 100%; height: 100%; position: relative; }
+.capsule-css .capsule-top, .capsule-css .capsule-bottom {
+  position: absolute; left: 0; right: 0; height: 50%; transition: transform .45s ease, opacity .45s;
+}
+.capsule-css .capsule-top { top: 0; background: var(--cap); border-radius: 999px 999px 0 0; box-shadow: inset 0 6px 0 rgba(255,255,255,.35); }
+.capsule-css .capsule-bottom { bottom: 0; background: #fff; border-radius: 0 0 999px 999px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
+
+.is-opening .capsule-inner { animation: none; }
+.is-opening .capsule-css .capsule-top { transform: translate(-30%, -90%) rotate(-35deg); opacity: 0; }
+.is-opening .capsule-css .capsule-bottom { transform: translate(20%, 60%) rotate(20deg); opacity: 0; }
+.is-opening .capsule-inner > img { transition: transform .45s, opacity .45s; transform: scale(1.6); opacity: 0; }
+.m-flash {
+  position: absolute; inset: -20%; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 45%, #fff 0 20%, rgba(255,255,255,0) 60%);
+}
+.glow-SSR .m-flash { background: radial-gradient(circle at 50% 45%, #fff 0 15%, #ffd86b 30%, rgba(255,216,107,0) 65%); }
+.is-opening .m-flash { animation: flash .5s ease forwards; }
+@keyframes flash { 0% { opacity: 0; transform: scale(.4); } 60% { opacity: 1; } 100% { opacity: 1; transform: scale(1.4); } }
+
+/* ---------- ガチャ結果 ---------- */
+.gacha-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  /* 背景：ガチャ画面と同じ（紫のグラデーション＋下の影＋星の粒＋中央の銀河の光）を、少し暗くしたもの
+   *  重なり順：グラデーション・影（この背景）→ 銀河の光（::before）→ 星の粒 → 暗くする膜（::after）→ 中身 */
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(0,0,0,.35) 78%, rgba(0,0,0,.72) 100%),
+    linear-gradient(160deg, #2b2340 0%, #6b4fa0 70%, #c9a24a 130%);
+  isolation: isolate;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  padding: 20px 14px; overflow-y: auto; color: #fff;
+}
+.gacha-overlay > * { flex-shrink: 0; position: relative; z-index: 1; }
+.gacha-overlay > .result-title { margin-top: auto; }   /* 「GET!」〜ボタンのまとまりを縦中央に */
+.gacha-overlay > .cta-row { margin-bottom: auto; }
+.gacha-overlay > .starfield { position: absolute; inset: 0; z-index: 0; margin: 0; }
+.gacha-overlay::before {   /* 銀河の光（ガチャ画面の筐体の後ろと同じ） */
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  left: 50%; top: 48%; width: 200%; aspect-ratio: 1.1; transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 30% 26% at 50% 50%, rgba(255, 246, 225, .75), rgba(255, 246, 225, 0) 70%),
+    radial-gradient(ellipse 72% 13% at 50% 50%, rgba(255, 220, 242, .75), rgba(255, 220, 242, 0) 72%),
+    radial-gradient(ellipse 58% 22% at 50% 50%, rgba(190, 175, 255, .45), rgba(190, 175, 255, 0) 72%),
+    radial-gradient(ellipse 46% 38% at 40% 56%, rgba(130, 150, 255, .5), rgba(130, 150, 255, 0) 70%),
+    radial-gradient(ellipse 42% 32% at 62% 42%, rgba(255, 190, 120, .42), rgba(255, 190, 120, 0) 70%);
+  filter: blur(7px); opacity: .75;
+}
+.gacha-overlay::after {    /* 全体を少し暗くする膜（濃さは最後の .28 で調整） */
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: rgba(10, 6, 22, .28);
+}
+.gacha-overlay .btn:not(.btn-primary) { color: var(--ink); }
+/* 結果画面の3つのエリア（GET! ／ 獲得カード ／ ボタン）の間隔
+ *  ボタンの位置はそのままで、上方向に間隔を広げる（広げた分 --res-extra を下にも足して、全体の中央寄せを補正） */
+.gacha-overlay { --res-gap1: 22px; --res-gap2: 36px; --res-extra: calc(var(--res-gap1) - 6px + var(--res-gap2) - 20px); }
+.gacha-overlay > .cta-row { margin-top: var(--res-gap2); padding-bottom: var(--res-extra); }
+/* 「GET!」：太めの Helvetica 系・銀色（白〜グレーの光沢＋濃いグレーの縁取り＋影） */
+.result-title { --logo: 2.7rem; --logo-stretch: 1; margin: 0 0 var(--res-gap1); }
+.result-title .logo-main { animation: none; letter-spacing: .06em; margin-right: 0; font-family: var(--font-logo-sub); font-weight: 700; }
+/* 影・光：銀色に合わせて青みのある寒色に（金のタイトルの黄色味のある光・茶色の影の代わり） */
+.result-title.logo-text .logo-main {
+  filter: drop-shadow(0 .07em 0 rgba(18, 22, 38, .85)) drop-shadow(0 .14em .22em rgba(0, 0, 0, .7)) drop-shadow(0 0 .35em rgba(200, 215, 255, .35));
+}
+.result-title .logo-ch::before {   /* 縁取り：濃いめの銀 */
+  background-image: linear-gradient(180deg, #8d93a3 0%, #4a4f5c 55%, #9aa0ae 100%);
+  -webkit-text-stroke-width: .07em;
+}
+.result-title .logo-ch::after {    /* 文字本体：明るい銀の光沢（上が白く、中ほどに暗い帯、下が明るく） */
+  /* 文字は描画範囲の上下およそ 20〜62% の位置にあるので、その範囲で白→暗い帯→白の光沢になるように */
+  background-image: linear-gradient(180deg, #ffffff 0%, #ffffff 22%, #eef0f5 36%, #b4bac6 44%, #858b99 48%, #d9dde5 55%, #ffffff 63%, #f1f3f7 100%);
+  background-size: 100% 100%; background-position: 0 0;   /* 光沢の線は使わないので位置は固定 */
+  filter: drop-shadow(0 0 .02em rgba(20, 24, 35, .8)) drop-shadow(.02em .035em .02em rgba(20, 24, 35, .55));
+}
+.result-grid { display: grid; gap: 8px; width: 100%; grid-template-columns: repeat(5, 1fr); }
+.result-grid.single { grid-template-columns: minmax(160px, 220px); justify-content: center; }
+.result-card {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: rgba(255,255,255,.95); color: var(--ink);
+  border-radius: 10px; padding: 5px; border: 2px solid var(--rcolor);
+  opacity: 0; animation: flipIn .5s ease forwards;
+}
+.result-card.rarity-SSR { box-shadow: 0 0 16px var(--rcolor); }
+.result-img { width: 100%; aspect-ratio: 3 / 4; border-radius: 6px; }
+.result-card strong { font-size: .62rem; text-align: center; line-height: 1.25; }
+.result-grid.single .result-card strong { font-size: 1rem; }
+.result-card .rarity-badge { font-size: .55rem; padding: 0 4px; }
+@keyframes flipIn { from { opacity: 0; transform: rotateY(90deg) scale(.8); } to { opacity: 1; transform: none; } }
+
+/* ---------- モーダル（スマホ向け：下からのシート） ---------- */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 90; background: rgba(18, 13, 31, .6);
+  display: flex; align-items: flex-end; opacity: 0; transition: opacity .2s;
+}
+.modal-overlay.show { opacity: 1; }
+/* シートと×ボタンのまとまり（×ボタンはシートの枠の外・右上） */
+.modal-frame { position: relative; width: 100%; animation: sheetUp .25s ease; }
+.modal {
+  position: relative; background: var(--surface); border-radius: 20px 20px 0 0;
+  width: 100%; max-height: calc(88dvh - 52px); overflow-y: auto; padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+}
+@keyframes sheetUp { from { transform: translateY(40px); } to { transform: none; } }
+.modal-close {   /* シートの枠の外・右上の丸いボタン（暗い背景の上なので白） */
+  position: absolute; top: -50px; right: 12px; width: 40px; height: 40px; z-index: 2;
+  display: grid; place-items: center; padding: 0 0 2px;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .14);
+  color: #fff; font-size: 1.5rem; line-height: 1;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
+}
+.modal-close:active { transform: scale(.94); }
+.char-detail { display: grid; gap: 14px; text-align: left; }
+/* キャラ詳細：画像エリア（横幅いっぱい・比率 3:4 のまま）。推しボタンは画像の右下・画像の手前 */
+.detail-visual { position: relative; display: grid; }
+.oshi-btn {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3;
+  width: 48px; height: 48px; padding: 11px; border-radius: 50%;
+  /* 透明なガラス風の丸＋光の縁取り */
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .45), rgba(255, 255, 255, .08) 60%), rgba(255, 255, 255, .12);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 0 10px rgba(255, 255, 255, .45), inset 0 0 8px rgba(255, 255, 255, .35), 0 4px 12px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+}
+/* ハート：中は透明、白い光のラインで描く */
+.oshi-btn svg { width: 100%; height: 100%; display: block; fill: rgba(255, 255, 255, .12); overflow: visible;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, .95)) drop-shadow(0 0 5px rgba(255, 255, 255, .6)); transition: fill .2s, filter .2s; }
+/* 登録中：ピンク（お知らせの●と同じ）の光のハート */
+.oshi-btn.is-on { border-color: rgba(255, 200, 215, .9); box-shadow: 0 0 12px rgba(224, 64, 94, .55), inset 0 0 8px rgba(255, 255, 255, .35), 0 4px 12px rgba(0, 0, 0, .18); }
+.oshi-btn.is-on svg { fill: var(--alert); color: #ffd6e0; filter: drop-shadow(0 0 3px rgba(255, 120, 150, .95)) drop-shadow(0 0 7px rgba(224, 64, 94, .7)); }
+.oshi-btn.pop { animation: heartPop .4s ease; }
+@keyframes heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+/* 所持数のリボン：シートの右上。右の辺はシートの右端にそろえて垂直、左の辺は斜め（リボンの端） */
+.char-detail { position: relative; }
+.count-ribbon {
+  position: absolute; top: -8px; right: -18px; z-index: 4;
+  display: flex; align-items: baseline; gap: 1px;   /* 「×」と枚数は下揃え */
+  padding: 3px 12px 4px 20px;   /* 文字に合わせた大きさ（左は斜めの辺の分だけ広め） */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%);
+  background: linear-gradient(180deg, #8a6cc0, #5a3f8c);
+  color: #fff; line-height: 1.1; letter-spacing: .03em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+.count-ribbon small { font-family: var(--font-logo-sub); font-size: .62rem; font-weight: 700; opacity: .92; }   /* 「×」：枚数の半分ほど */
+.count-ribbon strong { font-family: var(--font-logo-sub); font-size: 1.25rem; font-weight: 700; }                  /* 枚数：少し大きく */
+.char-detail.locked { text-align: center; justify-items: center; }
+.detail-img { width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; justify-self: center; }   /* 横幅：本文と同じ幅いっぱい（比率 3:4 のまま） */
+.detail-img.is-gold {
+  padding: 5px; background: var(--gold-ring);
+  box-shadow: 0 0 0 1px rgba(255, 248, 220, .9), 0 0 14px rgba(255, 210, 90, .7), 0 0 30px rgba(255, 196, 40, .3);
+}
+.detail-img.is-gold > img, .detail-img.is-gold > .char-placeholder { border-radius: 8px; }
+.detail-head { display: flex; gap: 8px; align-items: center; }
+.detail-body h2 { font-size: 1.45rem; margin: 4px 0 0; }
+.detail-body > p { margin: 4px 0 10px; font-size: .92rem; }
+.watch-point { background: #fbf6e9; border-left: 4px solid var(--accent); padding: 8px 12px; border-radius: 8px; font-size: .9rem; }
+.watch-point p { margin: 0; }
+.detail-rels ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.detail-rels li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; }
+.rel-chip { color: #fff; font-size: .68rem; padding: 0 8px; border-radius: 4px; }
+.detail-rels h3 { margin-top: 12px; font-size: 1rem; }
+
+/* ---------- トースト ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 200;
+  transform: translate(-50%, 20px); opacity: 0; transition: .3s;
+  background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 999px; font-size: .85rem;
+  width: max-content; max-width: calc(min(100vw, var(--app-w)) - 32px); text-align: center;   /* 中央から左右に広がる（途中で折り返さない） */
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* =========================================================
+ * 管理者用デバッグ（debug.html のスマホプレビュー専用。操作パネルは debug.html 側）
+ * ========================================================= */
+/* キャラ所持切替モード中は相関図のノードを強調 */
+.debug-toggle-on .chart-node .node-img { outline: 2px dashed #e0405e; outline-offset: 3px; }
+
+/* 背の低い画面（例：iPhone SE）では各パーツ間の余白を詰めて1画面に収める */
+@media (max-height: 700px) {
+  .gacha .back-link { padding: 0; margin-bottom: 0; }
+  .gacha .hint { margin-bottom: 0; }
+  .gacha { --g-gap: 8px; }
+  .carousel-dots { margin: 4px 0 10px; }
+  .rates-card { margin-top: 10px; padding: 6px 8px; min-width: 220px; }
+  .gacha .btn-lg { min-height: 52px; }
+}
+
+
+/* =========================================================
+ * 星空のような光の粒（トップ・ガチャ・作品一覧・各相関図の背景）
+ * ========================================================= */
+.starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.star {
+  position: absolute; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 3px rgba(255, 255, 255, .8);
+  opacity: var(--op, .7);
+  animation: twinkle var(--tw, 4s) ease-in-out var(--dl, 0s) infinite;   /* ゆっくりまたたく */
+}
+.star.big { box-shadow: 0 0 6px 1px rgba(255, 255, 255, .75), 0 0 14px 3px rgba(200, 190, 255, .35); }
+.star.warm { background: #fff3d1; box-shadow: 0 0 4px rgba(255, 228, 160, .9); }
+@keyframes twinkle { 0%, 100% { opacity: var(--op, .7); } 50% { opacity: calc(var(--op, .7) * .2); } }
+@media (prefers-reduced-motion: reduce) { .star { animation: none; } }
+
+/* =========================================================
+ * ガチャ・作品一覧・各相関図ページ共通の背景（画面に固定。背景にだけかかる）
+ * ========================================================= */
+.page-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  max-width: var(--app-w); margin: 0 auto;
+}
+.page-bg[data-page="home"] { display: none; }                  /* トップは専用の背景 */
+.page-bg-base {   /* ガチャ・作品一覧：トップと同じ紫系 */
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg, #2b2340 0%, #6b4fa0 70%, #c9a24a 130%);
+}
+.page-bg[data-page="work"] .page-bg-base {   /* 各相関図：作品ごとの色（themeColor）をベースにしたグラデーション */
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--theme, #6b4fa0) 45%, #120c1e) 0%,
+    var(--theme, #6b4fa0) 70%,
+    color-mix(in srgb, var(--theme, #6b4fa0) 70%, #c9a24a) 130%);
+}
+.page-bg-shade {  /* トップと同じく、下に行くほど濃くなる影 */
+  position: absolute; left: 0; right: 0; bottom: 0; height: 40%;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.72) 100%);
+}
+/* 背景より手前に中身を表示 */
+.app-main { position: relative; z-index: 1; }
+
+/* 暗い背景の上の文字色・影 → 光（グロー） */
+.page.gacha, .page.works, .page.work, .page.profile, .page.oshi {
+  --on-dark: #dcd7e6;                                             /* 白寄りのグレー */
+  /* カード・ボタンなどの影（var(--shadow) を使う箇所）を、影ではなく柔らかい光に */
+  --shadow: 0 0 16px rgba(255, 238, 205, .28), 0 0 3px rgba(255, 255, 255, .25);
+}
+.page.gacha .back-link, .page.gacha .hint, .page.gacha .tap-hint,
+.page.works .back-link, .page.works .hint,
+.page.profile .back-link, .page.oshi .back-link, .page.oshi .hint, .page.oshi .oshi-count,
+.page.work .back-link, .page.work .hint,
+.page.work .work-header p, .page.work .work-header .progress-text,
+.page.work .chart-legend { color: var(--on-dark); }
+.page.works .page-title, .page.work .work-header h1, .page.profile .page-title, .page.oshi .page-title { color: #fff; }   /* 見出しは白 */
+.page.work .work-header .progress-track { background: rgba(255, 255, 255, .25); }
+/* 関係線の説明（凡例）の線：後ろに光 */
+.page.work .legend-item i { box-shadow: 0 0 6px 1px rgba(255, 255, 255, .55); }
+/* 相関図ページの「ガチャを引く」ボタン：後ろに光 */
+.page.work .cta-row .btn-primary {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--theme) 40%, #fff 60%), 0 0 4px rgba(255, 255, 255, .5);
+}
+
+/* ---------- ガチャ画面 ---------- */
+/* 筐体上の作品名：影 → 光 */
+.page.gacha .slide-title span { box-shadow: 0 0 14px color-mix(in srgb, var(--theme) 50%, #fff 50%), 0 0 3px rgba(255, 255, 255, .4); }
+/* 筐体：暗い背景に対して目立つよう周りに淡い光（光の強さは一定）
+ *  ※ 光や明るさを切替の途中で変えると、毎コマ筐体全体（英題の装飾も含む）を描き直すためカクつく。
+ *    光は一定（下の各パーツの影）にし、暗さは .m-shade（それぞれ独立した層）の透明度だけで変える */
+/*  光は筐体全体のフィルターではなく、各パーツの影（box-shadow）で付ける。
+ *  筐体全体にフィルターをかけると、切替で大きさが変わるたびに作品画像・英題・縁取りまで含めて
+ *  毎コマかけ直すことになり重くなるため */
+.page.gacha .m-lid { box-shadow: 0 3px 0 rgba(0,0,0,.12), 0 0 10px rgba(255, 240, 210, .38), 0 0 22px rgba(200, 180, 255, .22); }
+.page.gacha .m-dome, .page.gacha .m-base { box-shadow: 0 0 10px rgba(255, 240, 210, .38), 0 0 22px rgba(200, 180, 255, .22); }
+.page.gacha .m-body > img { filter: drop-shadow(0 0 10px rgba(255, 240, 210, .38)) drop-shadow(0 0 22px rgba(200, 180, 255, .22)); }   /* 筐体画像を使う場合 */
+/* 左右（非選択）の筐体を暗く・淡くする影：パーツごとに形に沿って重ねる（背景の光は隠さない）
+ *  濃さは --side（0＝正面、1＝隣）で変わる。色は少し紫寄りの黒（彩度も下がって見える） */
+.m-shade {
+  position: absolute; inset: 0; z-index: 9; pointer-events: none; border-radius: inherit;
+  background: rgb(18, 12, 30); opacity: calc(var(--side, 0) * .4);
+  will-change: opacity;   /* 独立した層にして、濃さが変わっても筐体の描き直しが起きないように */
+}
+.m-shade.is-round { border-radius: 50%; }
+.m-shade.is-mask {   /* 画像のパーツ：画像の形（透明部分を除く）にくり抜く */
+  border-radius: 0;
+  -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat;
+}
+.m-dome > .m-shade { inset: -3px; }   /* クリアカバーの縁まで */
+.page.gacha .gacha-slide .machine-stage::after { display: none; }
+/* 筐体の後ろの大きな銀河のような光（中央エリア）。ゆっくり回転 */
+.page.gacha .carousel-wrap::before {
+  content: ""; position: absolute; z-index: 0; pointer-events: none;
+  left: 50%; top: 52%; width: 200%; aspect-ratio: 1.1;           /* 筐体よりひと回り以上大きく広げる */
+  transform: translate(-50%, -50%);                              /* 真横に伸びた向きで固定 */
+  background:
+    radial-gradient(ellipse 30% 26% at 50% 50%, rgba(255, 246, 225, .75), rgba(255, 246, 225, 0) 70%),   /* 中心の明るい核 */
+    radial-gradient(ellipse 72% 13% at 50% 50%, rgba(255, 220, 242, .75), rgba(255, 220, 242, 0) 72%),   /* 斜めに伸びる銀河の腕（筐体の外まで） */
+    radial-gradient(ellipse 58% 22% at 50% 50%, rgba(190, 175, 255, .45), rgba(190, 175, 255, 0) 72%),   /* 腕のまわりの淡い光 */
+    radial-gradient(ellipse 46% 38% at 40% 56%, rgba(130, 150, 255, .5), rgba(130, 150, 255, 0) 70%),    /* 青紫の雲 */
+    radial-gradient(ellipse 42% 32% at 62% 42%, rgba(255, 190, 120, .42), rgba(255, 190, 120, 0) 70%);   /* 金色の雲 */
+  filter: blur(7px);
+}
+
+
+
+/* =========================================================
+ * モーダル（オーバーレイ）の共通デザイン：古い地図のような紙
+ *  対象：あそびかた・お知らせ・キャラ詳細・各種お知らせダイアログ（チケット不足など）
+ *  ベース色：クリーム（#f7f3ee）／文字：アンスラサイト（#404040）
+ * ========================================================= */
+.howto-card, .modal:not(.char-modal) {   /* キャラ詳細（.char-modal）は対象外：白いシートのまま */
+  --ink: #404040; --muted: #404040; --line: rgba(120, 85, 40, .28);   /* 中の文字・罫線の色 */
+  color: var(--ink);
+  background-color: #f7f3ee;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"),                                                                             /* 紙の繊維のようなざらつき */
+    radial-gradient(ellipse 60% 45% at 22% 18%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 70%),   /* 光が当たった部分 */
+    radial-gradient(circle at 84% 82%, rgba(165, 115, 55, .14), rgba(165, 115, 55, 0) 22%),             /* 古いシミ */
+    radial-gradient(circle at 12% 70%, rgba(165, 115, 55, .09), rgba(165, 115, 55, 0) 16%),
+    linear-gradient(90deg, rgba(0,0,0,0) 49.7%, rgba(120, 85, 40, .10) 50%, rgba(255,255,255,.25) 50.3%, rgba(0,0,0,0) 50.6%),   /* 縦の折り目 */
+    linear-gradient(180deg, rgba(0,0,0,0) 49.7%, rgba(120, 85, 40, .08) 50%, rgba(255,255,255,.2) 50.3%, rgba(0,0,0,0) 50.6%),   /* 横の折り目 */
+    radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(150, 105, 50, .28) 100%);                /* 縁の日焼け */
+  box-shadow: inset 0 0 26px rgba(130, 90, 40, .3), inset 0 0 3px rgba(110, 75, 30, .4);
+  border-radius: 6px;
+  /* 縁を少しだけ破れた紙のようにギザギザに（対応していない端末では通常の角丸のまま） */
+  clip-path: polygon(0.0% 2px, 5.6% 1px, 11.1% 3px, 16.7% 0px, 22.2% 0px, 27.8% 4px, 33.3% 0px, 38.9% 2px, 44.4% 4px, 50.0% 0px, 55.6% 4px, 61.1% 1px, 66.7% 0px, 72.2% 0px, 77.8% 3px, 83.3% 3px, 88.9% 0px, 94.4% 1px, 100.0% 0px, calc(100% - 3px) 10%, calc(100% - 0px) 20%, calc(100% - 0px) 30%, calc(100% - 1px) 40%, calc(100% - 0px) 50%, calc(100% - 3px) 60%, calc(100% - 0px) 70%, calc(100% - 1px) 80%, calc(100% - 0px) 90%, 100.0% calc(100% - 4px), 94.4% calc(100% - 1px), 88.9% calc(100% - 2px), 83.3% calc(100% - 3px), 77.8% calc(100% - 1px), 72.2% calc(100% - 4px), 66.7% calc(100% - 0px), 61.1% calc(100% - 4px), 55.6% calc(100% - 2px), 50.0% calc(100% - 4px), 44.4% calc(100% - 1px), 38.9% calc(100% - 0px), 33.3% calc(100% - 4px), 27.8% calc(100% - 4px), 22.2% calc(100% - 1px), 16.7% calc(100% - 2px), 11.1% calc(100% - 0px), 5.6% calc(100% - 4px), 0.0% calc(100% - 0px), 0px 90%, 1px 80%, 3px 70%, 3px 60%, 2px 50%, 3px 40%, 3px 30%, 2px 20%, 2px 10%);
+}
+.howto-card h2, .modal:not(.char-modal) h2, .modal:not(.char-modal) h3 { color: #404040; }
+.howto-close, .modal:not(.char-modal) .modal-close { color: #404040; }
+.news-card { border-radius: 6px; }
+.news-title { border-bottom-color: rgba(120, 85, 40, .35); }
+.modal:not(.char-modal) .watch-point { background: rgba(165, 120, 60, .1); border-left-color: #b08a3e; }
+.modal:not(.char-modal) .detail-rels .muted, .modal:not(.char-modal) .muted { color: #404040; }
+
+/* 共通ダイアログ（チケット不足など） */
+.dialog-card { text-align: center; }
+.dialog-body p { margin: 6px 0; font-size: .9rem; line-height: 1.7; }
+.dialog-ticket { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 1rem !important; }
+.dialog-ticket .ticket-icon { width: 20px; height: 20px; color: #8a6410; }
+.dialog-sub { font-size: .8rem !important; color: #7a7290; }
+.dialog-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.dialog-buttons .btn-primary { --theme: #6b4fa0; min-width: 140px; }
+
+/* お知らせ：コンプリート報酬（受取前は「チケットを受け取る」ボタンをテキスト下に中央寄せ） */
+.news-actions { display: flex; justify-content: center; padding: 2px 0 8px; }
+.news-claim {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 190px; padding: 10px 20px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .9rem; font-weight: 700; color: #fff; letter-spacing: .04em;
+  background: linear-gradient(180deg, #8a6cc0, #6b4fa0);
+  box-shadow: 0 2px 6px rgba(70, 40, 110, .35), inset 0 1px 0 rgba(255, 255, 255, .3);
+  transition: transform .12s;
+}
+.news-claim:active { transform: scale(.95); }
+.news-claim-icon { width: 18px; height: 18px; line-height: 0; color: #ffe08a; }
+.news-claim-icon svg { width: 100%; height: 100%; display: block; }
+.news-item.is-updated .news-message { animation: newsUpdated .6s ease-out; }   /* メッセージ２に変わった瞬間ふわっと */
+@keyframes newsUpdated { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* =========================================================
+ * ガチャ筐体：チケット挿入口とチケット挿入の演出
+ * ========================================================= */
+/* 挿入口：角ばった縦長のスリット。外枠（明るい金属）→ 内枠（一段沈んだ暗い金属）→ 穴（真っ暗）の
+ * 同じ形を三重に重ねて、奥に向かってくぼんだ立体感を出す（位置・大きさは data.js の gacha.machine.slotPos） */
+.m-slot {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%);
+  border-radius: 3px; padding: 2.5px;
+  background: linear-gradient(135deg, #ffffff 0%, #ddd5ea 35%, #a99cbd 100%);   /* 外枠：光が当たる金属 */
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(80, 60, 110, .4);
+}
+.m-slot-inner {
+  display: block; width: 100%; height: 100%; padding: 2px; border-radius: 2px;
+  background: linear-gradient(135deg, #3c3350 0%, #5e5474 60%, #7b7192 100%);   /* 内枠：一段奥の暗い金属（光の向きを反転） */
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7);
+}
+.m-slot-hole {
+  display: block; width: 100%; height: 100%; border-radius: 1px;
+  background: linear-gradient(90deg, #020105, #120c1c 50%, #020105);   /* 穴：真っ暗な奥 */
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .9);
+}
+/* 挿入されるチケット（横向き）。動きは app.js の insertTickets */
+/* チケットが見える範囲。右端が挿入口の中心で、そこを越えた部分（＝挿入口の奥）は見えなくなる */
+.m-ticket-lane { position: absolute; z-index: 4; overflow: hidden; pointer-events: none; }
+.m-ticket {
+  position: absolute; z-index: 4; width: 30%; aspect-ratio: 28 / 16; pointer-events: none;
+  backface-visibility: visible; will-change: transform, opacity;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)) drop-shadow(0 0 6px rgba(255, 230, 150, .5));
+}
+.m-ticket svg { width: 100%; height: 100%; display: block; }
+
+/* =========================================================
+ * プロフィール（#/profile）
+ * ========================================================= */
+.page.profile { display: flex; flex-direction: column; gap: 12px; }
+/* 縦にスクロールする画面（プロフィール・推しファイル・相関図・作品一覧）は、最後のカードやボタンが
+ * Safari の下部バー（アドレスバー）に重ならないよう、下に余裕をとる */
+.page.profile, .page.oshi, .page.work, .page.works { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+.page.profile .page-title { margin: 0; }
+.profile-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; }
+.profile-card-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.profile-card h2 { margin: 0; font-size: 1rem; text-align: center; font-family: var(--font-body); font-weight: 700; }   /* 見出し：ゴシック体・中央寄せ */
+.profile-count { justify-self: end; font-size: .8rem; color: var(--muted); font-weight: 700; }
+.nickname-row { display: flex; align-items: center; gap: 10px; }
+.profile-avatar {
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(160deg, #6b4fa0, #2b2340); color: rgba(255, 255, 255, .9);
+}
+.profile-avatar svg { width: 100%; height: 100%; display: block; }
+.nickname-input {
+  flex: 1; min-width: 0; font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink);
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf8fc;
+}
+.nickname-input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 45%, #fff); border-color: transparent; }
+.btn.btn-small { min-height: 38px; padding: 4px 16px; font-size: .85rem; }
+.overall-rate { margin: 0 0 6px; text-align: center; font-size: 1rem; color: var(--muted); }
+.overall-rate strong { font-family: var(--font-logo-sub); font-size: 2.4rem; color: var(--ink); margin-right: 2px; }
+.overall .small { margin: 6px 0 0; text-align: center; }
+.small { font-size: .78rem; }
+.oshi-preview { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
+.profile-link-btn { display: flex; width: 100%; min-height: 44px; }
+.done-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.done-list a {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px;
+  text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--theme) 10%, #fff);
+  border-left: 4px solid var(--theme);
+}
+.done-mark { color: #d4a017; }
+.done-title { font-weight: 700; }
+.done-list .small { margin-left: auto; }
+.settings-list { display: grid; }
+.settings-list button {
+  text-align: left; font: inherit; font-size: .92rem; color: var(--ink);
+  padding: 12px 4px; border: 0; border-bottom: 1px solid var(--line); background: none;
+}
+.settings-list button:last-child { border-bottom: 0; }
+.settings-list button::after { content: "›"; float: right; color: var(--muted); }
+
+/* =========================================================
+ * 推しファイル（#/oshi）
+ * ========================================================= */
+.oshi-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 2px 0 4px; }
+.oshi-head .page-title { margin: 0; text-align: center; }
+.sort-wrap { position: relative; justify-self: end; }
+.sort-btn {
+  display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: .8rem; font-weight: 700;
+  color: #fff; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .12);
+}
+.sort-caret { font-size: .7rem; transition: transform .2s; }
+.sort-btn[aria-expanded="true"] .sort-caret { transform: rotate(180deg); }
+.sort-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 160px;
+  display: none; padding: 6px; border-radius: 12px; background: var(--surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+}
+.sort-menu.open { display: grid; animation: fade .15s ease; }
+.sort-menu button {
+  font: inherit; font-size: .85rem; text-align: left; color: var(--ink);
+  padding: 9px 10px 9px 28px; border: 0; border-radius: 8px; background: none; position: relative;
+}
+.sort-menu button.is-current { font-weight: 700; background: #f3eff8; }
+.sort-menu button.is-current::before { content: "✓"; position: absolute; left: 10px; color: var(--primary); }
+.oshi-count { margin: 0 0 12px; text-align: center; font-size: .78rem; }
+.oshi-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 14px 8px; }
+.oshi-empty { text-align: center; margin-top: 14px; }
+/* アイコン：相関図のノードと同じ表示（丸い画像＋白い名札、10枚以上で金枠） */
+.oshi-cell {
+  min-width: 0; display: flex; flex-direction: column; align-items: center;
+  background: none; border: 0; padding: 0; transition: transform .2s;
+}
+.oshi-cell:active { transform: scale(.95); }
+.oshi-cell .node-img {
+  width: 100%; aspect-ratio: 1; border-radius: 50%; display: block;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+}
+.oshi-cell.is-gold .node-img {
+  padding: 2px; background: var(--gold-ring);
+  box-shadow: 0 0 0 1px rgba(255, 248, 220, .9), 0 0 10px rgba(255, 210, 90, .75), 0 0 22px rgba(255, 196, 40, .35);
+}
+.oshi-cell.is-gold .node-img > img, .oshi-cell.is-gold .node-img > .char-placeholder { border-radius: 50%; }
+.oshi-cell .node-name {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  font-size: 9px; color: var(--ink);
+}
+.oshi-cell.is-empty .node-img {   /* 空きマス */
+  box-shadow: none; border: 1.5px dashed rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .04);
+}
+.oshi-cell.is-empty::after { content: ""; display: block; height: 14px; }   /* 名札の高さ分そろえる */
+
+/* 初回のニックネーム登録モーダル（あそびかたと同じ紙のデザイン） */
+.register-card h2 { margin: 6px 0 14px; }
+.register-card .nickname-input { width: 100%; text-align: center; background: rgba(255, 255, 255, .7); border-color: rgba(120, 85, 40, .35); }
+.register-note { font-size: .75rem !important; margin-top: 8px !important; }
+.register-btn { min-width: 200px; }
+.register-btn:disabled { opacity: .45; }
+.profile-title { font-family: var(--font-logo-sub); letter-spacing: .02em; text-align: center; }   /* 「My Profile」：Helvetica 系・中央寄せ */
+
+/* =========================================================
+ * 作品画像の上の英題（ガチャ筐体の前面・作品一覧）
+ *  タイトル「BALLET VENDOR」と同じデザイン（.logo-text / .logo-main / .logo-ch を共用）
+ *  画像の有無に関係なく常に画像の上に表示。文字の大きさは app.js の coverTitle で枠に合わせて自動調整
+ * ========================================================= */
+.cover-title {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  display: grid; place-items: center; overflow: hidden;
+  padding-top: 8%;   /* 英題を中央より少し下へ（大きくすると下がる。％は枠の横幅に対して） */
+  /* 画像の上でも読みやすいよう、文字の後ろをうっすら暗く */
+  background: radial-gradient(ellipse 70% 55% at 50% 52%, rgba(20, 12, 30, .38), rgba(20, 12, 30, 0) 75%);
+}
+.cover-logo { --logo: 20px; --logo-stretch: 1.12; }
+.cover-logo .logo-main { margin-right: .05em; }
+/* 英題には光沢の線を付けない（光沢の線はトップ画面のタイトルロゴだけ）
+ * 光の位置が変わるたびに全文字を描き直すため、スマホでカクつく原因になる */
+.cover-logo .logo-main { animation: none; }
+.cover-logo .logo-ch { transform-origin: 50% 80%; }   /* 高さ（sy）を変えるときは下端（ベースライン付近）を基準に上へ伸ばす */
+/* 小文字＝Cormorant Garamond（大文字の Cinzel Decorative と高さの釣り合いをとって少し大きめ） */
+.cover-logo .logo-ch.is-lower { font-family: "Cormorant Garamond", "Times New Roman", serif; font-weight: 700; font-size: calc(1.08em * var(--s, 1)); }
+.cover-logo .logo-ch.is-narrow { font-weight: 600; }                                                       /* 細く・横幅を詰める */
+.cover-logo .logo-ch.is-pf { font-family: "Playfair Display", "Times New Roman", serif; font-weight: 800; }   /* Playfair Display */
+
+/* =========================================================
+ * 作品画像の縁取り（ガチャ筐体・作品一覧で共通）
+ *  画像枠の外周に沿って角丸どおりに回る金のリング。光が縁を一周して回り込むグラデーション＋内側のほのかな光
+ *   --r  … 画像枠の角丸（.m-illust / .work-cover で指定）
+ *   --fw … 縁の太さ（枠の横幅に対する割合 cqw。筐体と一覧で同じバランスになる）
+ * ========================================================= */
+.m-illust, .work-cover { container-type: inline-size; }
+.cover-frame, .cover-title { --fw: 1.5cqw; }
+.cover-frame {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  border-radius: var(--r); padding: var(--fw);
+  background: conic-gradient(from 200deg, #fffbe6, #f6d365 10%, #b8860b 22%, #fff3b0 33%, #c9971a 45%, #fffef5 55%, #e0b12a 66%, #8a6410 78%, #f6d365 90%, #fffbe6);
+  /* 中をくり抜いてリング状に */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+}
+/* 縁の内側のほのかな光と細い光の線（角はリングの内側の角丸＝外側の角丸−縁の太さに沿う） */
+.cover-title::before {
+  content: ""; position: absolute; pointer-events: none;
+  inset: var(--fw); border-radius: max(0px, calc(var(--r) - var(--fw)));
+  box-shadow: inset 0 0 2.6cqw 0 rgba(255, 220, 120, .45), inset 0 0 0 .25cqw rgba(255, 245, 210, .6);
+}
+
+/* =========================================================
+ * キャラ詳細：下部の余白とメモ欄
+ * ========================================================= */
+/* 最後の行やメモ欄が Safari の下部バー（アドレスバー）に重ならないよう、下に余裕をとる */
+.modal.char-modal { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.memo-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.memo-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.memo-head h3 { margin: 0; font-size: 1rem; }
+.memo-status { font-size: .72rem; color: #3f9a6b; }
+.memo-input {
+  display: block; width: 100%; min-height: 96px; resize: vertical;
+  font: inherit; font-size: .9rem; line-height: 1.6; color: var(--ink);
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf8fc;
+}
+.memo-input:focus { outline: 2px solid color-mix(in srgb, var(--primary) 45%, #fff); border-color: transparent; background: #fff; }
+.memo-foot { display: flex; justify-content: space-between; margin-top: 4px; font-size: .72rem; color: var(--muted); }
+
+/* =========================================================
+ * 「10回引く」のカード開封演出（app.js の revealCards）
+ *  背景は結果画面（.gacha-overlay）と同じ。カードを1枚ずつ左右にスワイプしてめくる
+ * ========================================================= */
+.reveal-overlay { justify-content: center; touch-action: none; user-select: none; overflow: hidden; }   /* 飛んでいくカードで横スクロールが出ないように */
+.reveal-overlay > .reveal-top {
+  position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 12px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.reveal-count { font-family: var(--font-logo-sub); font-weight: 700; font-size: 1.05rem; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+.reveal-skip {
+  border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.12); color: #fff;
+  border-radius: 999px; padding: 6px 14px; font-size: .8rem; font-weight: 700;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.reveal-stage { position: relative; z-index: 1; width: min(64vw, 260px); margin: 0 auto; }
+.reveal-deck { position: relative; z-index: 2; width: 100%; aspect-ratio: 3 / 4.45; }
+/* カプセルの光からのつなぎ（全面の白い光がひいていく） */
+.gacha-overlay > .reveal-flash {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none; margin: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 252, 240, .7) 0 20%, rgba(255, 244, 220, .35) 55%, rgba(240, 230, 255, 0) 100%);   /* 控えめな光 */
+}
+/* 左右の矢印「〈」「〉」（SVG）：スワイプできることを示すように、外側へゆっくり揺れる */
+.reveal-arrow {
+  position: absolute; z-index: 3; top: 50%; width: 34px; height: 64px; padding: 6px;
+  margin-top: -32px; border: 0; background: none; color: rgba(255, 255, 255, .9);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, .6)); opacity: 0; transition: opacity .4s;
+}
+.reveal-arrow svg { width: 100%; height: 100%; display: block; }
+.reveal-arrow.left { left: -46px; }
+.reveal-arrow.right { right: -46px; }
+.is-ready > .reveal-arrow { opacity: 1; }
+.is-ready > .reveal-arrow.left { animation: nudgeL 1.4s ease-in-out infinite; }
+.is-ready > .reveal-arrow.right { animation: nudgeR 1.4s ease-in-out infinite; }
+@keyframes nudgeL { 0%, 100% { transform: translateX(0); opacity: .9; } 50% { transform: translateX(-7px); opacity: .5; } }
+@keyframes nudgeR { 0%, 100% { transform: translateX(0); opacity: .9; } 50% { transform: translateX(7px); opacity: .5; } }
+/* 次のカードが一番上になったとき：ふわっと持ち上がる */
+.reveal-card.pop { animation: cardPop .35s ease-out; }
+@keyframes cardPop { from { transform: scale(.94); } 60% { transform: scale(1.02); } to { transform: none; } }
+/* 初めて手に入れたキャラ：カードの外の輝きを強く＋右上に「New!!」 */
+.reveal-card.is-top.is-new:not(.rarity-SSR) {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .95), 0 0 22px 6px rgba(255, 255, 255, .75), 0 0 54px 14px color-mix(in srgb, var(--rcolor) 55%, #fff 45%);
+  animation: cardPop .35s ease-out, newGlow 1.8s ease-in-out .35s infinite;
+}
+@keyframes newGlow { 50% { box-shadow: 0 0 0 2px #fff, 0 0 30px 10px rgba(255, 255, 255, .9), 0 0 70px 20px color-mix(in srgb, var(--rcolor) 65%, #fff 35%); } }
+.reveal-newmark {
+  position: absolute; z-index: 4; top: -16px; right: -14px; transform: rotate(10deg);
+  font-family: var(--font-logo-sub); font-weight: 700; font-style: italic; font-size: 1.6rem; letter-spacing: .02em; line-height: 1;
+  color: #e0405e; -webkit-text-stroke: 1.5px #e0405e; paint-order: stroke fill;   /* 文字も縁と同じピンク */
+  text-shadow: 0 0 2px #fff, 0 0 8px rgba(255, 255, 255, .95), 0 2px 0 #9c1d36, 0 0 16px rgba(255, 120, 150, .8);
+  pointer-events: none;
+}
+.reveal-card.is-top .reveal-newmark { animation: newMark .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes newMark { from { transform: rotate(10deg) scale(0); } to { transform: rotate(10deg) scale(1); } }
+/* SSR：いちばん豪華（金の縁取り・カードの上を走る光・後ろの光の筋・まわりのきらめき） */
+.reveal-card.rarity-SSR { border: 0; padding: 11px; background: linear-gradient(#fff, #fff) padding-box, var(--gold-ring) border-box; border: 4px solid transparent; }
+.reveal-sheen { position: absolute; inset: 0; z-index: 3; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.reveal-sheen::before {
+  content: ""; position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%;
+  background: linear-gradient(105deg, rgba(255,255,255,0), rgba(255,255,255,.75) 50%, rgba(255,255,255,0));
+}
+.reveal-card.is-top .reveal-sheen::before { animation: sheen 2.4s ease-in-out .3s infinite; }
+@keyframes sheen { 0% { left: -60%; } 45%, 100% { left: 130%; } }
+/* SSR の後光：線を使わず、中心から外へなめらかに薄れていく光彩（タイトルロゴのカプセルの後光を強くしたイメージ）
+ *  ゆっくり呼吸するように明滅。出てくる瞬間にふわっと広がる */
+.reveal-rays {
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: 270%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .5s;
+  background: radial-gradient(circle,
+    rgba(255, 251, 225, 1) 0%, rgba(255, 240, 170, .95) 24%,
+    rgba(255, 222, 115, .7) 34%, rgba(255, 205, 80, .35) 45%, rgba(255, 190, 70, .12) 56%, rgba(255, 190, 70, 0) 66%);
+  filter: blur(6px); mix-blend-mode: screen;
+}
+.reveal-stage.is-ssr > .reveal-rays { opacity: 1; animation: haloBreath 2.6s ease-in-out infinite; }
+@keyframes haloBreath { 0%, 100% { transform: translate(-50%, -50%) scale(.96); opacity: .85; } 50% { transform: translate(-50%, -50%) scale(1.05); opacity: 1; } }
+.reveal-stage.is-ssr.burst > .reveal-rays { animation: haloBurst .8s ease-out, haloBreath 2.6s ease-in-out .8s infinite; }
+@keyframes haloBurst { from { transform: translate(-50%, -50%) scale(.4); opacity: 0; } 60% { opacity: 1; } to { transform: translate(-50%, -50%) scale(.96); opacity: .85; } }
+.reveal-sparkles { position: absolute; inset: -8%; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.reveal-stage.is-ssr > .reveal-sparkles { opacity: 1; }
+.reveal-sparkles i {
+  position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; transform: scale(var(--s));
+  background: radial-gradient(circle, #fff 0 12%, rgba(255,240,180,.9) 22%, rgba(255,240,180,0) 60%),
+              linear-gradient(0deg, transparent 46%, #fff8d6 50%, transparent 54%), linear-gradient(90deg, transparent 46%, #fff8d6 50%, transparent 54%);
+  animation: twinkle 1.3s ease-in-out var(--d) infinite;
+}
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(calc(var(--s) * .3)) rotate(0); } 50% { opacity: 1; transform: scale(var(--s)) rotate(45deg); } }
+.reveal-card.is-top.rarity-SSR { animation: cardPop .35s ease-out, revealShine 1.6s ease-in-out .35s infinite; }
+.reveal-card {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: rgba(255,255,255,.97); color: var(--ink); border-radius: 14px; padding: 8px;
+  border: 3px solid var(--rcolor); box-shadow: 0 10px 28px rgba(0,0,0,.45);
+  transition: transform .3s cubic-bezier(.2,.8,.3,1), opacity .3s; will-change: transform; cursor: grab;
+}
+.reveal-card.is-drag { transition: none; cursor: grabbing; }
+.reveal-card.is-flying { transition: transform .32s ease-in, opacity .32s ease-in; }
+.reveal-card .result-img { width: 100%; aspect-ratio: 3 / 4; border-radius: 9px; pointer-events: none; }
+.reveal-card strong { font-size: 1rem; text-align: center; line-height: 1.3; }
+/* いちばん上のカードがSSR／SRのとき：光る */
+.reveal-card.is-top.rarity-SSR { box-shadow: 0 0 0 2px rgba(255, 240, 180, .9), 0 0 30px 6px var(--rcolor), 0 0 70px 18px color-mix(in srgb, var(--rcolor) 60%, transparent); }
+.reveal-card.is-top.rarity-SSR.is-new { box-shadow: 0 0 0 2px #fff, 0 0 30px 10px rgba(255, 255, 255, .85), 0 0 80px 24px var(--rcolor); }
+.reveal-card.is-top.rarity-SR { box-shadow: 0 0 18px var(--rcolor), 0 10px 28px rgba(0,0,0,.45); }
+@keyframes revealShine { 50% { box-shadow: 0 0 0 2px rgba(255, 250, 220, 1), 0 0 36px var(--rcolor), 0 0 80px color-mix(in srgb, var(--rcolor) 70%, transparent); } }
+.reveal-hint { margin: 26px 0 0; text-align: center; font-size: .8rem; color: rgba(255,255,255,.85); transition: opacity .4s; position: relative; z-index: 1; }
+.reveal-hint.is-hidden { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .reveal-card.is-top.rarity-SSR, .reveal-card.is-top.is-new, .reveal-arrow, .reveal-rays, .reveal-sparkles i, .reveal-sheen::before { animation: none !important; } }
+/* 「New!!」はいちばん上のカードだけ（下に重なったカードからのぞかないように） */
+.reveal-card:not(.is-top) .reveal-newmark { opacity: 0; }
+.reveal-arrow:focus { outline: none; }
+.reveal-arrow:focus-visible { outline: 2px solid rgba(255,255,255,.6); outline-offset: 2px; border-radius: 8px; }
