@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b2340" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>BALLET VENDOR -The Pocket Program-</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Shippori+Mincho:wght@600;800&family=Cinzel+Decorative:wght@700;900&family=Arimo:wght@400;700&family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:wght@800&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- スマホ幅の1カラム。PCで開いた場合は中央に表示されます -->
+  <!-- キャッチコピーの「水面の映り込み」用のゆらぎフィルター（CSS の filter: url(#water-ripple) から参照） -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="water-ripple" x="-5%" y="-20%" width="110%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.18" numOctaves="1" seed="3" result="noise">
+        <animate attributeName="baseFrequency" dur="6s" values="0.012 0.18;0.014 0.22;0.012 0.18" repeatCount="indefinite" />
+      </feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+
+  <div class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <main id="view" class="app-main"></main>
+  </div>
+
+  <!-- 読み込み順が重要：データ → 保存 → UI → ガチャ → 相関図 → アプリ本体 -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/gacha.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
