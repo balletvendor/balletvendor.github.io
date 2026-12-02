@@ -1,0 +1,15 @@
+{
+  "name": "BALLET VENDOR -The Pocket Program-",
+  "short_name": "BALLET VENDOR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b2340",
+  "theme_color": "#2b2340",
+  "lang": "ja",
+  "icons": [
+    { "src": "assets/images/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/images/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
