@@ -55,7 +55,7 @@
       const z = Math.max(1, f.zoom || 1);
       const w = Math.max(1, 1 / ar) * z, h = w * ar;      // 丸（1×1）に対する画像の幅・高さ
       const fit = (pos, size) => Math.min(0, Math.max(1 - size, 0.5 - pos * size));
-      const left = fit((f.x ?? 50) / 100, w), top = fit((f.y ?? 50) / 100, h);
+      const left = fit((f.x != null ? f.x : 50) / 100, w), top = fit((f.y != null ? f.y : 50) / 100, h);
       Object.assign(img.style, {
         position: "absolute", maxWidth: "none", objectFit: "fill",
         width: `${w * 100}%`, height: `${h * 100}%`, left: `${left * 100}%`, top: `${top * 100}%`,
