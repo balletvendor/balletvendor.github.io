@@ -303,8 +303,6 @@
       window.Store.markHowtoSeen();
       overlay.classList.remove("show");
       setTimeout(() => overlay.remove(), 250);
-      // 初回：あそびかたを閉じたら、続けてニックネーム登録
-      if (!window.Store.isRegistered()) setTimeout(showNicknameRegister, 260);
     };
     const overlay = el("div", { class: "howto-overlay" }, [
       el("div", { class: "howto-card" }, [
@@ -315,39 +313,6 @@
     ]);
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add("show"));
-  }
-
-  /**
-   * 初回のニックネーム登録（あそびかたを閉じた後に自動表示）
-   *  タイトル「ニックネームを登録！」→ 入力欄 →「登録してスタート」。登録するまで閉じられない
-   *  登録した日以降のお知らせだけが表示されるようになる
-   */
-  function showNicknameRegister() {
-    if (document.querySelector(".register-overlay")) return;
-    const input = el("input", {
-      class: "nickname-input", type: "text", maxlength: "12", placeholder: "12文字まで",
-      "aria-label": "ニックネーム", autocomplete: "nickname",
-      oninput: () => { btn.disabled = !input.value.trim(); },
-      onkeydown: (e) => { if (e.key === "Enter" && input.value.trim()) { e.preventDefault(); submit(); } },
-    });
-    const submit = () => {
-      if (!input.value.trim()) return;
-      window.Store.register(input.value);
-      updateNewsDot();
-      overlay.classList.remove("show");
-      setTimeout(() => overlay.remove(), 250);
-      toast(`ようこそ、${window.Store.getNickname()}さん！`, 1800);
-    };
-    const btn = el("button", { class: "btn btn-primary register-btn", type: "button", disabled: "", onclick: submit }, "登録してスタート");
-    const overlay = el("div", { class: "howto-overlay register-overlay" }, [
-      el("div", { class: "howto-card dialog-card register-card", role: "dialog", "aria-modal": "true" }, [
-        el("h2", {}, "ニックネームを登録！"),
-        el("div", { class: "dialog-body" }, [input, el("p", { class: "register-note" }, "あとからプロフィールで変更できます。")]),
-        el("div", { class: "dialog-buttons" }, [btn]),
-      ]),
-    ]);
-    document.body.appendChild(overlay);
-    requestAnimationFrame(() => { overlay.classList.add("show"); setTimeout(() => input.focus(), 300); });
   }
 
   /* =========================================================
@@ -757,18 +722,6 @@
     const oshi = sortOshi(S.oshiList(), "new");
     const done = S.completedWorks();
 
-    // ニックネーム（最大12文字。空欄なら「ゲスト」）
-    const input = el("input", {
-      class: "nickname-input", type: "text", maxlength: "12", placeholder: "ゲスト",
-      value: S.getNickname(), "aria-label": "ニックネーム",
-      onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); saveName(); input.blur(); } },
-    });
-    const saveName = () => {
-      S.setNickname(input.value);
-      input.value = S.getNickname();
-      toast("ニックネームを保存しました", 1400);
-    };
-
     const section = (title, body, extra = null) => el("section", { class: "profile-card" }, [
       // 見出しは中央。件数などは右端（左は中央にそろえるための空き）
       el("div", { class: "profile-card-head" }, [el("span"), el("h2", {}, title), extra || el("span")]),
@@ -778,12 +731,6 @@
     return el("section", { class: "page profile" }, [
       el("a", { href: "#/", class: "back-link" }, "← トップ"),
       el("h1", { class: "page-title profile-title" }, "My Profile"),
-
-      section("ニックネーム", el("div", { class: "nickname-row" }, [
-        el("span", { class: "profile-avatar", html: PROFILE_SVG }),
-        input,
-        el("button", { class: "btn btn-small", type: "button", onclick: saveName }, "保存"),
-      ])),
 
       section("全体コンプリート率", el("div", { class: "overall" }, [
         el("p", { class: "overall-rate" }, [el("strong", {}, String(all.rate)), "%"]),
@@ -1567,7 +1514,8 @@
     oshiRefresh = null;
     document.querySelectorAll(".gacha-overlay").forEach((o) => o.remove());
     currentPage = pageOf(location.hash);
-    document.querySelector(".profile-btn")?.classList.toggle("is-current", currentPage === "profile" || currentPage === "oshi");
+    const pfBtn = document.querySelector(".profile-btn");   // ※ ?. は古い iOS（12）で動かないため使わない
+    if (pfBtn) pfBtn.classList.toggle("is-current", currentPage === "profile" || currentPage === "oshi");
     const [, page, arg] = (location.hash || "#/").replace(/^#/, "").split("/");
     let view;
     switch (page) {
@@ -1580,6 +1528,7 @@
     }
     updatePageBackground(currentPage, arg);
     const root = $view();
+    root.classList.toggle("is-fullpage", page === "gacha" || !page || !["works", "work", "profile", "oshi"].includes(page));   // :has() の代わり（iOS 12 用）
     root.innerHTML = "";
     root.appendChild(view);
     updateTickets();
@@ -1675,7 +1624,22 @@
     window.addEventListener("scroll", update, { passive: true });
   }
 
+  /**
+   * 開き方の判定：ホーム画面に追加して開いた（アドレスバーが無い）ときは html に .is-standalone を付ける
+   *  → style.css で、アドレスバー分の下の余白を通常の大きさに戻す
+   *  （iPhone の Safari は navigator.standalone、それ以外は display-mode: standalone で判定。
+   *   debug.html のスマホプレビューで「ホーム画面に追加」を選んだときは ?standalone=1 で同じ表示）
+   */
+  function detectStandalone() {
+    const mq = window.matchMedia ? window.matchMedia("(display-mode: standalone)") : null;
+    const set = () => document.documentElement.classList.toggle("is-standalone",
+      window.navigator.standalone === true || !!(mq && mq.matches) || params.has("standalone"));
+    set();
+    if (mq && mq.addListener) mq.addListener(set);
+  }
+
   function init() {
+    detectStandalone();
     document.title = `${D.app.title} ${D.app.subtitle}`;
     window.Store.load();
     if (renderDebug()) return;   // ?debug=1 を直接開いた場合はプレビュー画面へ移動
@@ -1687,7 +1651,6 @@
     router();
     // 初回アクセス時のみ「あそびかた」をオーバーレイ表示
     if (!window.Store.hasSeenHowto()) showHowtoOverlay();
-    else if (!window.Store.isRegistered()) showNicknameRegister();   // あそびかたを閉じた後、登録前にアプリを閉じた場合
     // チケット自動回復とゲージ表示を1秒ごとに更新
     setInterval(updateTickets, 1000);
   }
