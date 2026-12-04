@@ -35,6 +35,7 @@
   </div>
 
   <!-- 読み込み順が重要：データ → 保存 → UI → ガチャ → 相関図 → アプリ本体 -->
+  <script src="js/compat.js"></script>   <!-- 古いブラウザ（iOS 12 など）向けの補助。最初に読み込む -->
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/ui.js"></script>
