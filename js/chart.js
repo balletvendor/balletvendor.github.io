@@ -32,6 +32,7 @@
     const ratio = (aw / ah) * cw;   // 横 ÷ 縦
     const stage = el("div", {
       class: "chart-stage",
+      "data-aspect": String(ratio),   // aspect-ratio に対応していない古い Safari 用（compat.js）
       style: { aspectRatio: `${ratio}`, width: `${cw * 100}%`, "--theme": work.themeColor || "#3d5a80", "--cw": cw },
     });
     // キャラの丸の半径（横幅に対する％）。style.css の --node-size（main 23%・sub 14%）と同じ値
@@ -78,7 +79,7 @@
         svg.appendChild(line);
 
         // 3. ラベル（線の中点）
-        const lp = labelPoint(a, b, rel.labelAt ?? 0.5);
+        const lp = labelPoint(a, b, rel.labelAt != null ? rel.labelAt : 0.5);
         const shift = rel.labelShift || { x: 0, y: 0 };
         const label = el("div", {
           class: `rel-label ${known ? "known" : ""}`,
