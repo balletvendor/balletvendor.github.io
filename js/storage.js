@@ -24,8 +24,7 @@
     seenHowto: false,     // あそびかたオーバーレイを閉じたか
     seenNews: [],         // 既読にしたお知らせの id 一覧
     rewards: {},          // コンプリート報酬 { 作品ID: { date:"yyyy/mm/dd", claimed:bool } }
-    nickname: "",         // プロフィールのニックネーム（空なら「ゲスト」と表示）
-    registeredAt: null,   // 初回のニックネーム登録日（yyyy/mm/dd）。この日以降のお知らせだけ表示
+    registeredAt: null,   // はじめてアプリを開いた日（yyyy/mm/dd）。この日以降のお知らせだけ表示
     oshi: {},             // 推しファイル { "作品ID:キャラID": 登録した時刻（ミリ秒） }
     oshiSort: "new",      // 推しファイルの並び順（new / old / work / rarity）
     memos: {},            // キャラ詳細の自由記入メモ { "作品ID:キャラID": "本文" }
@@ -41,10 +40,10 @@
       if (raw) {
         const saved = JSON.parse(raw);
         state = Object.assign(defaultState(), saved);
-        // ニックネーム登録の機能より前から遊んでいる人は登録済み扱い（お知らせはこれまでどおり全件表示）
-        if (!("registeredAt" in saved) && saved.seenHowto) { state.registeredAt = "0000/00/00"; save(); }
+        // 開始日の記録より前から遊んでいる人は、これまでどおりお知らせを全件表示
+        if (!state.registeredAt) { state.registeredAt = saved.seenHowto ? "0000/00/00" : today(); save(); }
       }
-      else save(); // 初回アクセス：初期チケット付与状態を保存
+      else { state.registeredAt = today(); save(); } // 初回アクセス：開始日を記録し、初期チケット付与状態を保存
     } catch (e) {
       console.warn("セーブデータを読み込めませんでした", e);
     }
@@ -177,17 +176,6 @@
     completedWorks() {
       return window.APP_DATA.works.filter((w) => { const p = this.progress(w); return p.total && p.got === p.total; });
     },
-
-    /* ---------- プロフィール ---------- */
-    getNickname: () => state.nickname || "",
-    isRegistered: () => !!state.registeredAt,
-    /** 初回のニックネーム登録（登録日を記録。以降のお知らせだけが表示される） */
-    register(name) {
-      state.nickname = String(name || "").trim().slice(0, 12);
-      if (!state.registeredAt) state.registeredAt = today();
-      save();
-    },
-    setNickname(name) { state.nickname = String(name || "").trim().slice(0, 12); save(); },
 
     /* ---------- 推しファイル ---------- */
     isOshi: (w, c) => !!state.oshi[keyOf(w, c)],
