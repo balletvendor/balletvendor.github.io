@@ -23,6 +23,7 @@
     newFlags: {},         // { "作品ID:キャラID": true }  NEWバッジ用
     seenHowto: false,     // あそびかたオーバーレイを閉じたか
     seenNews: [],         // 既読にしたお知らせの id 一覧
+    remoteNews: [],       // 運営のお知らせ（news.json）の最後に取得した内容。通信できないときはこれを表示
     rewards: {},          // コンプリート報酬 { 作品ID: { date:"yyyy/mm/dd", claimed:bool } }
     registeredAt: null,   // はじめてアプリを開いた日（yyyy/mm/dd）。この日以降のお知らせだけ表示
     oshi: {},             // 推しファイル { "作品ID:キャラID": 登録した時刻（ミリ秒） }
@@ -220,7 +221,11 @@
     markHowtoSeen() { state.seenHowto = true; save(); },
 
     /* ---------- お知らせ ---------- */
-    /** 表示するお知らせ一覧（コンプリート報酬＋data.js の news を日付の新しい順に） */
+    /** 運営のお知らせ（news.json）を受け取って保存 */
+    setRemoteNews(list) { state.remoteNews = list; save(); },
+    /** 表示するお知らせ一覧（コンプリート報酬＋運営のお知らせ（news.json と data.js の news）を日付の新しい順に）
+     *  ・date が今日より先のものはまだ表示しない（予約投稿）
+     *  ・はじめてアプリを開いた日より前のものは表示しない。ただし all: true のものは全員に表示 */
     allNews() {
       const R = window.APP_DATA.completeReward;
       const rewards = Object.entries(state.rewards).map(([workId, r]) => {
@@ -230,9 +235,19 @@
           message: r.claimed ? R.after : R.before.replace("{work}", w ? w.title : workId),
         };
       });
-      const since = state.registeredAt || "9999/99/99";   // 登録前は何も表示しない
-      return [...rewards, ...(window.APP_DATA.news || [])].filter((n) => n.date >= since).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      const since = state.registeredAt || "9999/99/99";   // 開始日の記録前は何も表示しない
+      const now = today();
+      const ops = [];
+      [].concat(state.remoteNews || [], window.APP_DATA.news || []).forEach((n) => {   // 同じ id は news.json を優先
+        if (n && n.id && n.date && n.message && !ops.some((x) => x.id === n.id)) ops.push(n);
+      });
+      const visible = ops.filter((n) => n.date <= now && (n.all || n.date >= since));
+      return [...rewards.filter((n) => n.date >= since), ...visible].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
     },
+    /** まだ読んでいない「重要なお知らせ」（important: true） */
+    unreadImportant() { return this.allNews().filter((n) => n.important && !state.seenNews.includes(n.id)); },
+    /** 指定したお知らせだけ既読にする */
+    markRead(ids) { ids.forEach((id) => { if (!state.seenNews.includes(id)) state.seenNews.push(id); }); save(); },
     hasUnreadNews() { return this.allNews().some((n) => !state.seenNews.includes(n.id)); },
     markNewsRead() { state.seenNews = this.allNews().map((n) => n.id); save(); },
     /** コンプリート報酬を受け取る。受け取った枚数を返す（受取済みなら 0） */
