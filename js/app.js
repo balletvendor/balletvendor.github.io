@@ -63,8 +63,11 @@
 
   /** お知らせ1件。コンプリート報酬（受取前）はテキスト下に「チケットを受け取る」ボタンを中央寄せで表示 */
   function newsItem(n) {
-    const item = el("article", { class: "news-item" + (n.reward ? " is-reward" : "") }, [
-      el("time", { class: "news-date" }, n.date),          // 左上：更新日（yyyy/mm/dd）
+    const item = el("article", { class: "news-item" + (n.reward ? " is-reward" : "") + (n.important ? " is-important" : "") }, [
+      el("div", { class: "news-head" }, [
+        el("time", { class: "news-date" }, n.date),        // 左上：更新日（yyyy/mm/dd）
+        n.important ? el("span", { class: "news-badge" }, "重要") : null,
+      ]),
       el("p", { class: "news-message" }, n.message),     // 縦：中心 ／ 横：左寄せ
     ]);
     if (n.reward && !n.claimed) {
@@ -89,8 +92,10 @@
     return item;
   }
 
-  function showNewsOverlay() {
-    const news = window.Store.allNews();
+  /** お知らせのオーバーレイ。important を渡すと「重要なお知らせ」としてその分だけ表示 */
+  function showNewsOverlay(important) {
+    const onlyImportant = Array.isArray(important);
+    const news = onlyImportant ? important : window.Store.allNews();
     const close = () => {
       overlay.classList.remove("show");
       setTimeout(() => overlay.remove(), 250);
@@ -99,15 +104,116 @@
     const overlay = el("div", { class: "howto-overlay news-overlay", onclick: (e) => e.target === overlay && close() }, [
       el("div", { class: "howto-card news-card" }, [
         el("button", { class: "howto-close", "aria-label": "閉じる", onclick: close }, "✖"),
-        el("h2", { class: "news-title" }, "お知らせ"),      // 上部に固定
+        el("h2", { class: "news-title" }, onlyImportant ? "重要なお知らせ" : "お知らせ"),      // 上部に固定
         el("div", { class: "news-list" }, items),         // ここだけスクロール
       ]),
     ]);
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add("show"));
-    // 開いた時点で既読にし、赤い●を消す
-    window.Store.markNewsRead();
+    // 開いた時点で既読にし、赤い●を消す（重要なお知らせの自動表示では、表示した分だけ既読）
+    if (onlyImportant) window.Store.markRead(news.map((n) => n.id));
+    else window.Store.markNewsRead();
     updateNewsDot();
+    if (!onlyImportant) refreshRemoteNews();   // 開いたついでに最新を確認（変わっていれば次回から反映）
+  }
+
+  /* =========================================================
+   * 運営からのお知らせ（news.json）
+   *  news.json を書き換えてサーバーに上げるだけで、アプリ本体を更新しなくても全員に届きます。
+   *  アプリは「起動したとき」「ホーム画面から戻ってきたとき」「15分ごと」「お知らせを開いたとき」に最新を取りに行きます。
+   *  取得した内容は端末に保存し、通信できないときはそれを表示します。
+   *  書き方は news.json の先頭のコメント欄（_説明）と README を参照。
+   * ========================================================= */
+  const NEWS_URL = "news.json";
+  const NEWS_INTERVAL = 15 * 60 * 1000;
+  let newsFetching = false;
+  function refreshRemoteNews() {
+    if (newsFetching || !window.fetch || location.protocol === "file:") return;
+    newsFetching = true;
+    fetch(`${NEWS_URL}?t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((text) => {
+        // 手で書いたときに付けがちな「最後の要素のあとのカンマ」は許す
+        const data = JSON.parse(text.replace(/,(\s*[\]}])/g, "$1"));
+        const list = Array.isArray(data) ? data : (data && data.news) || [];
+        window.Store.setRemoteNews(list.filter((n) => n && n.id && n.date && n.message));
+        updateNewsDot();
+        maybeShowImportant();
+      })
+      .catch((e) => console.warn("お知らせ（news.json）を読み込めませんでした", e))
+      .then(() => { newsFetching = false; });
+  }
+
+  /** 画面が落ち着いている（演出中・暗転中・他のウィンドウ表示中・入力中でない）か */
+  function isIdle() {
+    if (curtainEl && curtainEl.classList.contains("on")) return false;
+    if (document.querySelector(".howto-overlay, .gacha-overlay, .modal-overlay, .gacha.is-busy")) return false;
+    const a = document.activeElement;
+    if (a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) return false;
+    return true;
+  }
+
+  /** 未読の「重要なお知らせ」があれば自動で表示（落ち着いているときだけ。だめなら次の画面切替で再挑戦） */
+  function maybeShowImportant() {
+    const list = window.Store.unreadImportant();
+    if (!list.length || !isIdle()) return;
+    showNewsOverlay(list);
+  }
+
+  /* =========================================================
+   * アプリの自動更新（ホーム画面に追加したアプリ向け）
+   *  新しい版を公開するときは、index.html の APP_VERSION と version.json の version を同じ新しい値にする。
+   *  アプリは「起動したとき」「ホーム画面から戻ってきたとき」「15分ごと」に version.json を確認し、
+   *  今の版と違えば、落ち着いているタイミングで読み込み直します（演出中・入力中などは次の画面切替の暗転中に）。
+   *  プレイデータは端末（localStorage）に保存されているので、そのまま引き継がれます。
+   * ========================================================= */
+  const VERSION_URL = "version.json";
+  let pendingVersion = null;
+  function checkForUpdate() {
+    if (!window.APP_VERSION || !window.fetch || location.protocol === "file:" || PREVIEW_FRAME) return;
+    fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => {
+        const ver = v && v.version ? String(v.version) : null;
+        if (!ver || ver === window.APP_VERSION) return;
+        let tried = null;
+        try { tried = sessionStorage.getItem("bv-update-tried"); } catch (e) {}
+        if (tried === ver) return;            // 読み込み直しても古いまま（キャッシュ）の場合、繰り返さない
+        pendingVersion = ver;
+        if (isIdle()) applyUpdate();
+      })
+      .catch(() => {});
+  }
+  /** 新しい版を読み込む（URL に版を付けて、古いファイルが使われないようにする。画面の位置はそのまま） */
+  function applyUpdate() {
+    if (!pendingVersion) return false;
+    try { sessionStorage.setItem("bv-update-tried", pendingVersion); } catch (e) {}
+    const q = new URLSearchParams(location.search);
+    q.set("v", pendingVersion);
+    if (curtainEl) curtainEl.classList.add("on", "is-loading");
+    location.replace(`${location.pathname}?${q.toString()}${location.hash}`);
+    return true;
+  }
+  /** 更新して開き直した直後に、ひとこと知らせる */
+  function noticeUpdated() {
+    let tried = null;
+    try { tried = sessionStorage.getItem("bv-update-tried"); } catch (e) {}
+    if (tried && tried === window.APP_VERSION) {
+      try { sessionStorage.removeItem("bv-update-tried"); } catch (e) {}
+      setTimeout(() => toast("最新版に更新しました", 2000), 600);
+    }
+  }
+  const PREVIEW_FRAME = window.parent !== window;   // スマホプレビュー（debug.html）の中では自動更新しない
+
+  function startBackgroundChecks() {
+    noticeUpdated();
+    refreshRemoteNews();
+    checkForUpdate();
+    setInterval(() => { refreshRemoteNews(); checkForUpdate(); }, NEWS_INTERVAL);
+    // ホーム画面のアプリは閉じても裏で残っていることが多いので、戻ってきたときにも確認
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") { refreshRemoteNews(); checkForUpdate(); }
+    });
   }
 
   /* ---------- アイコン（SVG） ----------
@@ -303,6 +409,7 @@
       window.Store.markHowtoSeen();
       overlay.classList.remove("show");
       setTimeout(() => overlay.remove(), 250);
+      setTimeout(maybeShowImportant, 450);   // 重要なお知らせがあれば、あそびかたを閉じたあとに表示
     };
     const overlay = el("div", { class: "howto-overlay" }, [
       el("div", { class: "howto-card" }, [
@@ -1474,6 +1581,7 @@
     curtainEl.classList.add("on");                  // ① 暗転
     await wait(CURTAIN.fadeOut + CURTAIN.hold);
     if (token !== curtainToken) return;             // 連打されたら最後の切替だけ反映
+    if (pendingVersion && applyUpdate()) return;    // 新しい版があれば、暗転したまま読み込み直す（行き先の画面で開く）
     if (loading) {
       await waitLoading(loading);                    // 読み込みが終わるまで暗転のまま（長いときはぐるぐる表示）
       if (token !== curtainToken) return;
@@ -1618,6 +1726,7 @@
     root.appendChild(view);
     updateTickets();
     window.scrollTo(0, 0);
+    setTimeout(maybeShowImportant, 700);   // 表示できなかった重要なお知らせがあれば、画面が落ち着いてから表示
     // スマホプレビュー（debug.html）の中では、今の画面を親に知らせる（再読み込みで同じ画面に戻るため）
     if (params.has("preview") && window.parent !== window) window.parent.postMessage({ previewHash: location.hash }, "*");
   }
@@ -1741,6 +1850,7 @@
     }
     // 初回アクセス時のみ「あそびかた」をオーバーレイ表示
     if (!window.Store.hasSeenHowto()) showHowtoOverlay();
+    startBackgroundChecks();   // 運営のお知らせ（news.json）と新しい版（version.json）の確認
     // チケット自動回復とゲージ表示を1秒ごとに更新
     setInterval(updateTickets, 1000);
   }
