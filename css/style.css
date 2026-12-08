@@ -289,6 +289,15 @@ h1, h2, h3 { font-family: var(--font-title); line-height: 1.35; margin: 0 0 .4em
   background: #07050c; opacity: 0;
   transition: opacity var(--curtain-in, 600ms) ease-out;          /* 明転 */
 }
+/* 読み込み中のぐるぐるマーク（ガチャ画面の事前読み込みが0.3秒以上かかるとき） */
+.page-curtain::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, .18); border-top-color: rgba(255, 255, 255, .85);
+  opacity: 0; transition: opacity .3s;
+}
+.page-curtain.is-loading::after { opacity: 1; -webkit-animation: curtain-spin .9s linear infinite; animation: curtain-spin .9s linear infinite; }
+@-webkit-keyframes curtain-spin { to { -webkit-transform: rotate(360deg); transform: rotate(360deg); } }
+@keyframes curtain-spin { to { transform: rotate(360deg); } }
 .page-curtain.on {
   opacity: 1; pointer-events: auto;                                /* 暗転中は操作を受け付けない */
   transition: opacity var(--curtain-out, 450ms) ease-in;          /* 暗転 */
@@ -670,11 +679,11 @@ h1, h2, h3 { font-family: var(--font-title); line-height: 1.35; margin: 0 0 .4em
 .gacha-slide:not(.is-center) { cursor: pointer; }
 .gacha-slide:not(.is-center) .tap-hint { visibility: hidden; }
 /* 作品タイトルは正面のときだけ（横に回るほど消える） */
-.gacha-slide .slide-title { opacity: calc(1 - var(--side, 0) * 2.5); }
+.gacha-slide .slide-title { opacity: 1; }   /* 透明度は JS（layout）で直接変える */
 /* 非選択の筐体：背景と同じ色の、透明度の高い膜を被せて色味を薄く */
 .gacha-slide .machine-stage::after {
   content: ""; position: absolute; top: -2%; right: -2%; bottom: -2%; left: -2%; /*ios12*/ inset: -2%; z-index: 10; pointer-events: none;
-  background: var(--bg); opacity: calc(var(--side, 0) * .5);
+  background: var(--bg); opacity: 0;
 }
 
 /* 筐体の上の作品名 */
@@ -1120,10 +1129,10 @@ h1, h2, h3 { font-family: var(--font-title); line-height: 1.35; margin: 0 0 .4em
 .page.gacha .m-dome, .page.gacha .m-base { box-shadow: 0 0 10px rgba(255, 240, 210, .38), 0 0 22px rgba(200, 180, 255, .22); }
 .page.gacha .m-body > img { filter: drop-shadow(0 0 10px rgba(255, 240, 210, .38)) drop-shadow(0 0 22px rgba(200, 180, 255, .22)); }   /* 筐体画像を使う場合 */
 /* 左右（非選択）の筐体を暗く・淡くする影：パーツごとに形に沿って重ねる（背景の光は隠さない）
- *  濃さは --side（0＝正面、1＝隣）で変わる。色は少し紫寄りの黒（彩度も下がって見える） */
+ *  濃さ（透明度）は JS（layout）で直接変える（0＝正面 〜 .4＝隣）。色は少し紫寄りの黒（彩度も下がって見える） */
 .m-shade {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; /*ios12*/ inset: 0; z-index: 9; pointer-events: none; border-radius: inherit;
-  background: rgb(18, 12, 30); opacity: calc(var(--side, 0) * .4);
+  background: rgb(18, 12, 30); opacity: 0;
   will-change: opacity;   /* 独立した層にして、濃さが変わっても筐体の描き直しが起きないように */
 }
 .m-shade.is-round { border-radius: 50%; }
