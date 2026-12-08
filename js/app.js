@@ -870,7 +870,9 @@
         e.preventDefault();
         goTo(nearestStep(i));
       });
-      return { work: w, slide, machine };
+      // 切替中に毎コマ書き換える部品（タイトルと暗くする影）を先に集めておく
+      return { work: w, slide, machine, title: slide.querySelector(".slide-title"),
+        shades: Array.prototype.slice.call(machine.root.querySelectorAll(".m-shade")), side: -1 };
     });
     const N = slides.length;
 
@@ -923,8 +925,18 @@
         s.slide.style.transform = `translate(${x}%, ${y}%) scale(${sc})`;
         s.slide.style.opacity = op;
         s.slide.style.zIndex = String(100 - Math.round(a * 10));
-        s.slide.style.setProperty("--side", Math.min(a, 1).toFixed(3));   // 0＝正面, 1＝隣（薄い膜・タイトル非表示に使用）
-        s.slide.classList.toggle("is-center", a < 0.5);
+        // 正面からのずれ（0＝正面, 1＝隣）に合わせて、タイトルを消し・影を濃くする
+        //  ※ 以前は --side を筐体全体に書き込んでいたため、毎コマ筐体の全部品の計算し直しが起きていた。
+        //    いまは変わる部品（タイトル1つと影数個）の透明度だけを直接書き換える
+        const side = Math.round(Math.min(a, 1) * 1000) / 1000;
+        if (side !== s.side) {
+          s.side = side;
+          s.title.style.opacity = Math.max(0, 1 - side * 2.5);
+          const sh = String(side * 0.4);
+          for (let k = 0; k < s.shades.length; k++) s.shades[k].style.opacity = sh;
+        }
+        const center = a < 0.5;
+        if (center !== s.slide.classList.contains("is-center")) s.slide.classList.toggle("is-center", center);
       });
     }
 
@@ -946,7 +958,7 @@
     function setIndex(i) {
       index = i;
       const w = slides[i].work;
-      page.style.setProperty("--theme", w.themeColor);
+      // ※ 作品の色（--theme）は各筐体に個別に設定済み。画面全体には書き込まない（全体の計算し直しで一瞬止まるため）
       dots.querySelectorAll(".dot").forEach((d, k) => d.classList.toggle("active", k === i));
       // URL だけ更新（画面は再描画しない）
       history.replaceState(null, "", `${location.pathname}${location.search}#/gacha/${w.id}`);
@@ -1031,6 +1043,13 @@
       el("div", { class: "gacha-spacer bottom" }),  // 下の余白
     );
 
+    /** 暗転中の下準備：各筐体を一度ずつ正面（等倍）で描いておき、切替の初回に描く負担をなくす */
+    page.warmUp = async () => {
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+      for (let i = 0; i < N; i++) { pos = i; layout(); await frame(); await frame(); }
+      pos = index; layout(); await frame();
+    };
+
     layout();
     setIndex(index);
     return page;
@@ -1039,7 +1058,7 @@
   /* ---------- ガチャ筐体（パーツ：本体・作品イラスト・取っ手・カプセル） ---------- */
   /**
    * 左右（非選択）の筐体を暗くするための薄い影（パーツごとに、その形に沿って重ねる）
-   *  濃さは --side（0＝正面、1＝隣）に合わせて style.css の .m-shade で変わる
+   *  濃さ（透明度）は viewGacha の layout() で直接変える
    *  画像のパーツは、画像の形（透明部分）に合わせて影をくり抜く（mask）
    */
   function shade(cls = "") { return el("i", { class: `m-shade ${cls}`.trim(), "aria-hidden": "true" }); }
@@ -1451,13 +1470,79 @@
     createCurtain();
     curtainEl.style.setProperty("--curtain-out", `${CURTAIN.fadeOut}ms`);
     curtainEl.style.setProperty("--curtain-in", `${CURTAIN.fadeIn}ms`);
+    const loading = to === "gacha" ? preloadGacha() : null;   // ガチャ画面へ：暗転と同時に画像の読み込みを始める
     curtainEl.classList.add("on");                  // ① 暗転
     await wait(CURTAIN.fadeOut + CURTAIN.hold);
     if (token !== curtainToken) return;             // 連打されたら最後の切替だけ反映
+    if (loading) {
+      await waitLoading(loading);                    // 読み込みが終わるまで暗転のまま（長いときはぐるぐる表示）
+      if (token !== curtainToken) return;
+    }
     router();                                       // ② 真っ暗な間に画面を差し替え
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     if (token !== curtainToken) return;
+    await warmUpView();                             // ガチャ画面：見えない間に各筐体を一度描いておく
+    if (token !== curtainToken) return;
+    curtainEl.classList.remove("is-loading");
     curtainEl.classList.remove("on");               // ③ 明転
+  }
+
+  /* =========================================================
+   * ガチャ画面の事前読み込み
+   *  筐体の切替がカクつかないよう、ガチャ画面を表示する前に
+   *  全作品の作品画像・筐体のパーツ・カプセル画像を読み込み、表示の準備（デコード）まで済ませる。
+   *  ・トップなどを表示して手が空いたら裏で読み込み開始（多くの場合、ガチャ画面を開くころには完了）
+   *  ・終わっていなければ、暗転したまま待つ（0.3秒以上かかるときは、ぐるぐるマークを表示）
+   *  ・一度読み込んだ画像は保持しておき、2回目以降は待ち時間なし
+   * ========================================================= */
+  const GACHA_PRELOAD_TIMEOUT = 10000;   // これ以上かかる場合は待たずに表示（通信が遅いとき用・ミリ秒）
+  let gachaPreload = null;
+  const keptImages = [];                  // 読み込んだ画像を保持（捨てられて再読み込みになるのを防ぐ）
+  function gachaImageUrls() {
+    const M = D.gacha.machine;
+    const urls = [M.body, M.handle];
+    D.works.forEach((w) => urls.push(w.machineIllust || w.cover, w.machineBody));
+    Object.keys(M.capsules || {}).forEach((k) => urls.push(M.capsules[k]));
+    return urls.filter((u, i) => u && urls.indexOf(u) === i);
+  }
+  function loadImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      keptImages.push(img);
+      const done = () => resolve();
+      img.onload = () => { if (img.decode) img.decode().then(done, done); else done(); };
+      img.onerror = done;                 // 画像が無い（仮パーツ表示）場合もそのまま進む
+      img.src = src;
+    });
+  }
+  function preloadGacha() {
+    if (!gachaPreload) gachaPreload = Promise.all(gachaImageUrls().map(loadImage));
+    return gachaPreload;
+  }
+  /** 読み込み完了まで待つ。0.3秒を超えたら暗転幕にぐるぐるマークを出す */
+  function waitLoading(promise) {
+    let finished = false;
+    const timer = setTimeout(() => { if (!finished && curtainEl) curtainEl.classList.add("is-loading"); }, 300);
+    return Promise.race([promise, wait(GACHA_PRELOAD_TIMEOUT)]).then(() => { finished = true; clearTimeout(timer); });
+  }
+  function warmUpView() {
+    const v = $view().firstElementChild;
+    return v && v.warmUp ? v.warmUp() : Promise.resolve();
+  }
+  /** 最初に開いた画面がガチャ画面のとき（URLを直接開いた・再読み込み）：暗転した状態から始めて同じ準備をする */
+  async function openGachaFirst() {
+    createCurtain();
+    curtainEl.style.transition = "none";
+    curtainEl.classList.add("on");
+    void curtainEl.offsetWidth;
+    curtainEl.style.transition = "";
+    curtainEl.style.setProperty("--curtain-in", `${CURTAIN.fadeIn}ms`);
+    await waitLoading(preloadGacha());
+    router();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await warmUpView();
+    curtainEl.classList.remove("is-loading");
+    curtainEl.classList.remove("on");
   }
 
   /* =========================================================
@@ -1648,7 +1733,12 @@
     preloadTopBackground();
     createCurtain();
     window.addEventListener("hashchange", onHashChange);
-    router();
+    if (pageOf(location.hash) === "gacha") openGachaFirst();
+    else {
+      router();
+      // ガチャ画面の画像は、最初の画面を表示し終えて手が空いたら裏で読み込んでおく
+      setTimeout(preloadGacha, 1200);
+    }
     // 初回アクセス時のみ「あそびかた」をオーバーレイ表示
     if (!window.Store.hasSeenHowto()) showHowtoOverlay();
     // チケット自動回復とゲージ表示を1秒ごとに更新
